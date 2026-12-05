@@ -83,60 +83,60 @@ private fun YallaApp() {
                     onJoinRoom = { roomMode = "JOIN"; showLanding = false; showRooms = true }
                 )
                 selectedGame?.name == "Dominoes" -> DominoesScreen(onBack = { selectedGame = null }, onOnline = { selectedGame = Game("Dominoes Online", "دومينو أونلاين", "Online", "2 players", "🁣", "Play across two phones") })
-                selectedGame?.name == "Dominoes Online" -> DominoesOnlineScreen(onBack = { selectedGame = Game("Dominoes", "دومينو", "Board & Tiles", "2–4 players", "🁣", "Classic tile matching") })
+                selectedGame?.name == "Dominoes Online" ->  DominoesOnlineScreen(roomMode = roomMode, onBack = { selectedGame = Game("Dominoes", "دومينو", "Board & Tiles", "2–4 players", "🁣", "Classic tile matching") })
                 selectedGame?.name == "Dama" -> DamaScreen(
                     onBack = { selectedGame = null },
                     onOnline = { selectedGame = Game("Dama Online", "دامة أونلاين", "Online", "2 players", "⚫", "Play across two phones") }
                 )
-                selectedGame?.name == "Dama Online" -> DamaOnlineScreen(onBack = {
+                selectedGame?.name == "Dama Online" ->  DamaOnlineScreen(roomMode = roomMode, onBack = {
                     selectedGame = Game("Dama", "دامة", "Board & Tiles", "2 players", "⚫", "Capture and strategy")
                 })
-                selectedGame?.name == "Basra Online" -> BasraOnlineScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "Basra Online" ->BasraOnlineScreen(roomMode = roomMode, onBack = { selectedGame = null })
                 selectedGame?.name == "Basra" -> BasraScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "UNO" -> UnoScreen(
                     onBack = { selectedGame = null },
                     onOnline = { selectedGame = Game("UNO Online", "أونو أونلاين", "Online", "2–4 players", "🟨", "Play UNO across phones") }
                 )
-                selectedGame?.name == "UNO Online" -> UnoOnlineScreen(onBack = {
+                selectedGame?.name == "UNO Online" ->  UnoOnlineScreen(roomMode = roomMode, onBack = {
                     selectedGame = Game("UNO", "أونو", "Cards", "2–10 players", "🟨", "Match colors and numbers")
                 })
                 selectedGame?.name == "Chess" -> ChessScreen(
                     onBack = { selectedGame = null },
                     onOnline = { selectedGame = Game("Chess Online", "شطرنج أونلاين", "Online", "2 players", "♟️", "Play across two phones") }
                 )
-                selectedGame?.name == "Chess Online" -> ChessOnlineScreen(onBack = {
+                selectedGame?.name == "Chess Online" ->  ChessOnlineScreen(roomMode = roomMode, onBack = {
                     selectedGame = Game("Chess", "شطرنج", "Board & Tiles", "2 players", "♟️", "Classic strategy")
                 })
                 selectedGame?.name == "Ludo" -> LudoScreen(
                     onBack = { selectedGame = null },
                     onOnline = { selectedGame = Game("Ludo Online", "لودو أونلاين", "Online", "2–4 players", "🔴", "Play across phones") }
                 )
-                selectedGame?.name == "Ludo Online" -> LudoOnlineScreen(onBack = {
+                selectedGame?.name == "Ludo Online" ->  LudoOnlineScreen(roomMode = roomMode, onBack = {
                     selectedGame = Game("Ludo", "لودو", "Board & Tiles", "2–4 players", "🔴", "Race your tokens home")
                 })
                 selectedGame?.name == "Tarneeb" -> TarneebScreen(
                     onBack = { selectedGame = null },
                     onOnline = { selectedGame = Game("Tarneeb Online", "طرنيب أونلاين", "Online", "4 players", "♠️", "Play across four phones") }
                 )
-                selectedGame?.name == "Tarneeb Online" -> TarneebOnlineScreen(onBack = {
+                selectedGame?.name == "Tarneeb Online" ->  TarneebOnlineScreen(roomMode = roomMode, onBack = {
                     selectedGame = Game("Tarneeb", "طرنيب", "Cards", "4 players · 2 teams", "♠️", "Partnership trick-taking")
                 })
-                selectedGame?.name == "Rummy Online" -> RummyOnlineScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "Rummy Online" ->  RummyOnlineScreen(roomMode = roomMode, onBack = { selectedGame = null })
                 selectedGame?.name == "Rummy" -> RummyScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "Estimation" -> EstimationScreen(
                     onBack = { selectedGame = null },
                     onOnline = { selectedGame = Game("Estimation Online", "استيميشن أونلاين", "Online", "4 players", "🎴", "Play across four phones") }
                 )
-                selectedGame?.name == "Estimation Online" -> EstimationOnlineScreen(onBack = {
+                selectedGame?.name == "Estimation Online" ->  EstimationOnlineScreen(roomMode = roomMode, onBack = {
                     selectedGame = Game("Estimation", "استيميشن", "Cards", "4 players", "🎴", "Bid, predict and win tricks")
                 })
-                selectedGame?.name == "41 Online" -> FortyOneOnlineScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "41 Online" ->  FortyOneOnlineScreen(roomMode = roomMode, onBack = { selectedGame = null })
                 selectedGame?.name == "41" -> FortyOneScreen(onBack = { selectedGame = null })
-                selectedGame?.name == "Tawla Online" -> TawlaOnlineScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "Tawla Online" ->  TawlaOnlineScreen(roomMode = roomMode, onBack = { selectedGame = null })
                 selectedGame?.name == "Tawla" -> TawlaScreen(onBack = { selectedGame = null })
-                selectedGame?.name == "Trix Online" -> TrixOnlineScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "Trix Online" ->  TrixOnlineScreen(roomMode = roomMode, onBack = { selectedGame = null })
                 selectedGame?.name == "Trix" -> TrixScreen(onBack = { selectedGame = null })
-                selectedGame?.name == "400 Online" -> FourHundredOnlineScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "400 Online" ->  FourHundredOnlineScreen(roomMode = roomMode, onBack = { selectedGame = null })
                 selectedGame?.name == "400" -> FourHundredScreen(onBack = { selectedGame = null })
                 selectedGame != null -> GameDetails(selectedGame!!, onBack = { selectedGame = null })
                 showParty -> PartyGamesScreen(onBack = { showParty = false })
