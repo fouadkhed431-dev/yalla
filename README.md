@@ -29,6 +29,15 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - The current Dominoes LAN mode supports one host and one guest (2 players). It has not yet been physically validated across two separate Android devices in this development session.
 - Reconnect recovery, host migration, room authentication and online integration for the other games are still pending.
 
+#### Trying Dominoes LAN mode
+1. Connect both Android phones to the same Wi‑Fi network, or connect the guest phone to the host phone's hotspot.
+2. On the host phone, open **Dominoes → أونلاين → استضافة مباراة**.
+3. On the guest phone, open **Dominoes → أونلاين → البحث عن مباراة**, then tap the host room.
+4. The host is player 1 and the guest is player 2. Each phone receives only its own seven tiles; the host validates moves and sends the updated public table.
+5. The host can start the next round after the previous round ends.
+
+The LAN mode is currently a two-player implementation. Device-to-device testing is still required; if room discovery fails on a router, try a phone hotspot with both devices connected to it.
+
 ## Catalog
 Basra, Estimation, Tarneeb, Trix, Rummy, 400, 41, Dominoes, Tawla, Ludo, Dama, Chess, UNO, plus Egyptian party games.
 
