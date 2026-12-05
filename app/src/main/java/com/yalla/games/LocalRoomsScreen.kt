@@ -80,7 +80,7 @@ fun LocalRoomsScreen(onBack: () -> Unit, onGame: (String) -> Unit) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF173B2E), RoundedCornerShape(15.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("مهم", color = Color(0xFF45D6D0), fontWeight = FontWeight.Bold)
-                    Text("هذه هي الألعاب التي تم ربطها حالياً بمباريات الهواتف. باقي الألعاب تعمل محلياً على جهاز واحد إلى أن يكتمل ربطها بالشبكة.", color = Color.White, fontSize = 12.sp)
+                    Text("تمت إضافة أوضاع اللعب عبر الشبكة المحلية للألعاب الثلاث عشرة. اختر اللعبة نفسها على كل هاتف، ثم استضف غرفة من هاتف وانضم إليها من بقية الهواتف.", color = Color.White, fontSize = 12.sp)
                     Text("لم يتم بعد اختبار الاتصال الفعلي بين أجهزة مختلفة؛ سنحتاج تجربته على هاتفين أو أربعة هواتف بعد تثبيت النسخة.", color = Color(0xFFFFD18A), fontSize = 11.sp)
                 }
             }
