@@ -242,7 +242,6 @@ class LocalRoomNetwork(
         } finally {
             if (hostSide) {
                 disconnectClient(senderId)
-                if (!closed.get()) listener.onClientDisconnected(senderId)
             } else if (!closed.get()) {
                 clientSocket = null
                 clientWriter = null
@@ -270,6 +269,7 @@ class LocalRoomNetwork(
     private fun disconnectClient(id: String) {
         writers.remove(id)
         clients.remove(id)?.let { try { it.close() } catch (_: Exception) {} }
+        if (!closed.get()) listener.onClientDisconnected(id)
     }
 
     fun stopDiscovery() {
