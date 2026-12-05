@@ -247,6 +247,19 @@ fun DominoesOnlineScreen(onBack: () -> Unit) {
                     Text("مباراة بين هاتفين · Wi‑Fi / Hotspot", color = Color.LightGray, fontSize = 11.sp)
                 }
             }
+            if (!connected || isHost) {
+                RoomInviteControls(
+                    gameKey = "Dominoes",
+                    isHost = connected && isHost,
+                    hostAddress = if (connected && isHost) network?.localIpv4Address().orEmpty() else "",
+                    port = network?.listeningPort ?: -1,
+                    onJoin = { host, roomPort ->
+                        network?.stopDiscovery()
+                        network?.joinRoom(host, roomPort)
+                        status = "جاري الاتصال بالغرفة..."
+                    }
+                )
+            }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF102B24), RoundedCornerShape(15.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
