@@ -28,9 +28,13 @@ object RummyEngine {
     }
     fun drawStock(s:RummyState):RummyState {
         require(s.phase==RummyPhase.PLAYING && !s.hasDrawn)
-        require(s.stock.isNotEmpty())
-        return s.copy(hands=s.hands.toMutableList().also{it[s.currentPlayer]=it[s.currentPlayer]+s.stock.first()},
-            stock=s.stock.drop(1),hasDrawn=true,message="Discard one card")
+        val prepared=if(s.stock.isNotEmpty())s else {
+            require(s.discard.size>1) { "No cards left to draw" }
+            val recycled=s.discard.dropLast(1).shuffled()
+            s.copy(stock=recycled,discard=listOf(s.discard.last()))
+        }
+        return prepared.copy(hands=prepared.hands.toMutableList().also{it[prepared.currentPlayer]=it[prepared.currentPlayer]+prepared.stock.first()},
+            stock=prepared.stock.drop(1),hasDrawn=true,message="Discard one card")
     }
     fun drawDiscard(s:RummyState):RummyState {
         require(s.phase==RummyPhase.PLAYING && !s.hasDrawn && s.discard.isNotEmpty())
