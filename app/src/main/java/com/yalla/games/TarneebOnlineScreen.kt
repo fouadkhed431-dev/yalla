@@ -198,7 +198,7 @@ fun TarneebOnlineScreen(onBack: () -> Unit) {
                                     publish()
                                     status = "اكتمل عدد اللاعبين. بدأت مباراة الطرنيب."
                                 } else {
-                                    network?.sendToClient(senderId, "tarneeb_wait", "في انتظار اكتمال اللاعبين: ${clientSeats.size + 1}/4")
+                                    network?.broadcast("tarneeb_wait", "في انتظار اكتمال اللاعبين: ${clientSeats.size + 1}/4")
                                     status = "انضم لاعب ${clientSeats.size + 1}/4"
                                 }
                             }
