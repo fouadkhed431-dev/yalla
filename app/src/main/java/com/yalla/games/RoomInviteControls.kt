@@ -6,6 +6,7 @@ import android.provider.Settings
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -22,11 +23,24 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.integration.android.IntentIntegrator
 
-private data class YallaRoomInvite(val game: String, val host: String, val port: Int) {
+internal data class YallaRoomInvite(val game: String, val host: String, val port: Int) {
     fun encode() = "YALLA_ROOM|1|$game|$host|$port"
+    fun encodeLink(): String = Uri.Builder().scheme("yalla").authority("join")
+        .appendQueryParameter("game", game).appendQueryParameter("host", host)
+        .appendQueryParameter("port", port.toString()).build().toString()
+
     companion object {
         fun decode(raw: String): YallaRoomInvite? {
-            val p = raw.trim().split("|")
+            val value = raw.trim()
+            if (value.startsWith("yalla://", ignoreCase = true)) {
+                val uri = runCatching { Uri.parse(value) }.getOrNull() ?: return null
+                if (uri.scheme != "yalla" || uri.host != "join") return null
+                val port = uri.getQueryParameter("port")?.toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
+                val host = uri.getQueryParameter("host")?.takeIf { it.isNotBlank() && it.length <= 64 } ?: return null
+                val game = uri.getQueryParameter("game")?.takeIf { it.isNotBlank() && it.length <= 24 } ?: return null
+                return YallaRoomInvite(game, host, port)
+            }
+            val p = value.split("|")
             if (p.size != 5 || p[0] != "YALLA_ROOM" || p[1] != "1") return null
             val port = p[4].toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
             val host = p[3].takeIf { it.isNotBlank() && it.length <= 64 } ?: return null
@@ -34,6 +48,13 @@ private data class YallaRoomInvite(val game: String, val host: String, val port:
             return YallaRoomInvite(game, host, port)
         }
     }
+}
+
+internal object YallaPendingRoomInvite {
+    var invite by mutableStateOf<YallaRoomInvite?>(null)
+        private set
+    fun accept(value: YallaRoomInvite?) { invite = value }
+    fun consume() { invite = null }
 }
 
 private fun yallaQrBitmap(value: String): Bitmap? = try {
@@ -57,6 +78,13 @@ fun RoomInviteControls(
     onReconnect: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val pendingInvite = YallaPendingRoomInvite.invite
+    LaunchedEffect(gameKey, pendingInvite) {
+        if (pendingInvite != null && pendingInvite.game.equals(gameKey, ignoreCase = true)) {
+            onJoin(pendingInvite.host, pendingInvite.port)
+            YallaPendingRoomInvite.consume()
+        }
+    }
     var showQr by remember { mutableStateOf(false) }
     var pastedInvite by remember { mutableStateOf("") }
     var manualHost by remember { mutableStateOf("") }
@@ -86,7 +114,7 @@ fun RoomInviteControls(
         networkHelp = true
     }
     fun copyInvite() {
-        val value = invite?.encode() ?: return
+        val value = invite?.encodeLink() ?: return
         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Yalla room invite", value))
         scanMessage = "تم نسخ بيانات الدعوة."
@@ -107,7 +135,7 @@ fun RoomInviteControls(
             fontSize = 11.sp
         )
         if (showQr && invite != null) {
-            val payload = invite.encode()
+            val payload = invite.encodeLink()
             val bitmap = yallaQrBitmap(payload)
             AlertDialog(
                 onDismissRequest = { showQr = false },
@@ -151,7 +179,7 @@ fun RoomInviteControls(
             onValueChange = { pastedInvite = it.take(256) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("الصق رمز الدعوة الذي أرسله المضيف") },
-            placeholder = { Text("YALLA_ROOM|1|Dominoes|192.168.x.x|port") },
+            placeholder = { Text("yalla://join?game=Dominoes&host=192.168.x.x&port=12345") },
             singleLine = true
         )
         Button(
