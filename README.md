@@ -12,7 +12,7 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - **Chess:** legal move validation, check/checkmate and stalemate, castling, en passant and automatic queen promotion. Local two-player pass-and-play; advanced draw rules (repetition/50-move/insufficient material) are not yet included.
 - **Tarneeb:** 4-player bidding, trump selection, follow-suit enforcement, trick winner and contract scoring to 31. Local hot-seat play.
 - **Rummy:** 2–4 players, two-deck deal with jokers, draw/discard turns, Ace-high/low sequences, sets and declaration validation. Local hot-seat play.
-- **Estimation:** 4-player trick-taking, estimates from 0–13, follow-suit rules and exact-bid scoring. Local hot-seat play.
+- **Estimation:** playable 4-player trick-taking prototype with 0–13 estimates, follow-suit and exact-bid scoring. The full regional 18-round auction/trump/risk scoring sequence still needs implementation.
 - **41 (Tarneeb 41):** 4 players in two teams, trump changes each deal based on the revealed indicator card, individual bids from 2–13, follow-suit play and team victory at 41 while the partner remains positive.
 - **Tawla:** 24-point board, dice and doubles, bar entry, hits, blocked points and bearing off. Local play; advanced dice-use priority and full match scoring still need refinement.
 - **Trix:** five contract modes (king of hearts, queens, diamonds, collections and Trix sequence), follow-suit rules, trick penalties and sequence scoring. Local hot-seat play; full kingdom rotation and double rules remain.
