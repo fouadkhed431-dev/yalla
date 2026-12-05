@@ -180,6 +180,19 @@ fun LudoOnlineScreen(onBack: () -> Unit) {
                     Text("2–4 هواتف · Wi‑Fi / Hotspot", color = Color.LightGray, fontSize = 10.sp)
                 }
             }
+            if (!connected || isHost) {
+                RoomInviteControls(
+                    gameKey = "Ludo",
+                    isHost = connected && isHost,
+                    hostAddress = if (connected && isHost) network?.localIpv4Address().orEmpty() else "",
+                    port = network?.listeningPort ?: -1,
+                    onJoin = { host, roomPort ->
+                        network?.stopDiscovery()
+                        network?.joinRoom(host, roomPort)
+                        status = "جاري الاتصال بالغرفة..."
+                    }
+                )
+            }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(15.dp)).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)) {

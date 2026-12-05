@@ -231,6 +231,19 @@ fun FourHundredOnlineScreen(onBack: () -> Unit) {
                     Text("4 هواتف · شراكة 1+3 ضد 2+4 · القلوب حكم", color = Color.LightGray, fontSize = 10.sp)
                 }
             }
+            if (!connected || isHost) {
+                RoomInviteControls(
+                    gameKey = "FourHundred",
+                    isHost = connected && isHost,
+                    hostAddress = if (connected && isHost) network?.localIpv4Address().orEmpty() else "",
+                    port = network?.listeningPort ?: -1,
+                    onJoin = { host, roomPort ->
+                        network?.stopDiscovery()
+                        network?.joinRoom(host, roomPort)
+                        status = "جاري الاتصال بالغرفة..."
+                    }
+                )
+            }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(15.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
