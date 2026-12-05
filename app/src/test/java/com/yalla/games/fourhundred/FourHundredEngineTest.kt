@@ -16,7 +16,7 @@ class FourHundredEngineTest {
             listOf(FourHundredCard(FourHundredSuit.SPADES,14,3)),
             listOf(FourHundredCard(FourHundredSuit.DIAMONDS,14,4))
         )
-        var s=FourHundredState(hands=hands,bids=listOf(2,2,2,2),phase=FourHundredPhase.PLAYING)
+        var s=FourHundredState(hands=hands,currentPlayer=0,bids=listOf(2,2,2,2),phase=FourHundredPhase.PLAYING)
         for(p in 0..3) s=FourHundredEngine.play(s,s.currentPlayer,hands[s.currentPlayer].single().id)
         assertEquals(1,s.currentPlayer)
         assertEquals(1,s.tricksWon[1])
