@@ -271,20 +271,18 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
 Button(onClick = { withWifiPermission {
                         status = "جاري تشغيل الغرفة..."
                         network?.startHosting(roomName.ifBlank { "Yalla Dominoes" })
-                    } }, modifier = Modifier.fillMaxWidth())
+                    } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
 }
- { Text("استضافة مباراة") }
                     Divider(color = Color.White.copy(alpha = .15f))
                     if (roomMode != "CREATE") {
 Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
                         network?.startDiscovery()
-                    } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A)))
-}
- {
+                    } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A))) {
                         Text("البحث عن مباراة")
                     }
+}
                     if (roomMode != "CREATE") {
 rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF1B3A30), RoundedCornerShape(10.dp)).padding(9.dp),
