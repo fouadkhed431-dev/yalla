@@ -79,6 +79,7 @@ class BasraEngineTest {
         assertTrue(finished.finished)
         assertEquals(1, finished.captured[1].size)
         assertEquals(2, finished.teamScores.size)
+        assertEquals(4, finished.teamScores[1])
     }
     @Test fun nextDealPreservesPlayerAndTeamScores() {
         val previous = BasraEngine.newGame(listOf("A", "B", "C", "D"), 13).copy(
