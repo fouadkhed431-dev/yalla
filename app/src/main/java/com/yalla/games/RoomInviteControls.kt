@@ -2,6 +2,9 @@ package com.yalla.games
 
 import android.app.Activity
 import android.content.Intent
+import android.provider.Settings
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,6 +59,7 @@ fun RoomInviteControls(
     var manualPort by remember { mutableStateOf("") }
     var scanMessage by remember { mutableStateOf("") }
     var showManual by remember { mutableStateOf(false) }
+    var networkHelp by remember { mutableStateOf(false) }
     val invite = remember(gameKey, hostAddress, port) {
         if (hostAddress.isNotBlank() && port in 1..65535) YallaRoomInvite(gameKey, hostAddress, port) else null
     }
@@ -67,6 +71,28 @@ fun RoomInviteControls(
             decoded.game != gameKey -> scanMessage = "هذا الرمز خاص بلعبة ${decoded.game}، افتح اللعبة المطابقة أولاً."
             else -> { scanMessage = "جاري الاتصال بالغرفة..."; onJoin(decoded.host, decoded.port) }
         }
+    }
+
+    fun openHotspotSettings() {
+        val candidates = listOf(Settings.ACTION_TETHER_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS)
+        for (action in candidates) {
+            try { context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return }
+            catch (_: Exception) { }
+        }
+        networkHelp = true
+    }
+    fun copyInvite() {
+        val value = invite?.encode() ?: return
+        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Yalla room invite", value))
+        scanMessage = "تم نسخ بيانات الدعوة."
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedButton(onClick = { openHotspotSettings() }, modifier = Modifier.fillMaxWidth()) {
+            Text("إعداد نقطة اتصال الهاتف (بدون إنترنت)")
+        }
+        Text("للاتصال دون باقة: فعّل نقطة الاتصال من إعدادات الهاتف، واجعل بقية اللاعبين يتصلون بها. لا يلزم وجود إنترنت.", fontSize = 11.sp)
+        if (networkHelp) Text("افتح إعدادات الهاتف ثم الشبكة والإنترنت ثم نقطة الاتصال المحمولة.", fontSize = 11.sp)
     }
 
     if (isHost) {
@@ -85,8 +111,9 @@ fun RoomInviteControls(
                 text = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.size(230.dp))
-                        Text("اتصلوا بنفس شبكة Wi-Fi أو نقطة اتصال هاتف المضيف، ثم امسحوا الرمز من داخل اللعبة.", fontSize = 12.sp)
+                        Text("أولاً: اتصلوا بشبكة Wi-Fi أو نقطة اتصال هاتف المضيف. ثانياً: افتحوا اللعبة نفسها وامسحوا هذا الرمز.", fontSize = 12.sp)
                         Text("$hostAddress : $port", fontSize = 13.sp)
+                        Text("لا يحتاج الاتصال المحلي إلى إنترنت أو رصيد بيانات.", fontSize = 11.sp)
                     }
                 },
                 confirmButton = {
@@ -98,7 +125,7 @@ fun RoomInviteControls(
                         context.startActivity(Intent.createChooser(send, "مشاركة دعوة Yalla"))
                     }) { Text("مشاركة الدعوة") }
                 },
-                dismissButton = { TextButton(onClick = { showQr = false }) { Text("إغلاق") } }
+                dismissButton = { Row { TextButton(onClick = { copyInvite() }) { Text("نسخ بيانات الغرفة") }; TextButton(onClick = { showQr = false }) { Text("إغلاق") } } }
             )
         }
     } else {
