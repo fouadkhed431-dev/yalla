@@ -58,7 +58,7 @@ private fun ludoPlayerPosition(player: Int, progress: Int, count: Int, color: Lu
 }
 
 @Composable
-private fun LudoBoard(state: LudoState) {
+fun LudoBoard(state: LudoState) {
     val playerColors = state.players.map { ludoColor(it.color) }
     val tokenPositions = mutableMapOf<Pair<Int, Int>, MutableList<Color>>()
     state.players.forEachIndexed { player, p ->
