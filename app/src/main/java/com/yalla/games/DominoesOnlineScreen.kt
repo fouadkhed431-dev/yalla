@@ -64,6 +64,30 @@ private fun dominoPublicState(state: DominoState): String {
 private fun dominoPrivateHand(hand: List<DominoTile>) =
     JSONArray().apply { hand.forEach { put(encodeDominoTile(it)) } }.toString()
 
+private fun dominoFullStateJson(state: DominoState): String {
+    fun tiles(items: List<DominoTile>) = JSONArray().apply { items.forEach { put(encodeDominoTile(it)) } }
+    return JSONObject()
+        .put("hands", JSONArray().apply { state.hands.forEach { put(tiles(it)) } })
+        .put("boneyard", tiles(state.boneyard)).put("chain", tiles(state.chain))
+        .put("currentPlayer", state.currentPlayer).put("consecutivePasses", state.consecutivePasses)
+        .put("winner", state.winner ?: JSONObject.NULL).put("roundPoints", state.roundPoints)
+        .put("message", state.message).put("finished", state.finished).toString()
+}
+private fun dominoFullStateFromJson(json: JSONObject): DominoState {
+    fun readTiles(array: JSONArray) = List(array.length()) { decodeDominoTile(array.getJSONObject(it)) }
+    val handsJson = json.getJSONArray("hands")
+    return DominoState(
+        hands = List(handsJson.length()) { readTiles(handsJson.getJSONArray(it)) },
+        boneyard = readTiles(json.getJSONArray("boneyard")),
+        chain = readTiles(json.getJSONArray("chain")),
+        currentPlayer = json.getInt("currentPlayer"),
+        consecutivePasses = json.optInt("consecutivePasses"),
+        winner = if (json.isNull("winner")) null else json.getInt("winner"),
+        roundPoints = json.optInt("roundPoints"), message = json.optString("message"),
+        finished = json.optBoolean("finished")
+    )
+}
+
 private fun clientDominoState(publicJson: JSONObject, privateHand: List<DominoTile>, seat: Int): DominoState {
     val chainJson = publicJson.getJSONArray("chain")
     val chain = List(chainJson.length()) { decodeDominoTile(chainJson.getJSONObject(it)) }
@@ -87,17 +111,21 @@ private fun clientDominoState(publicJson: JSONObject, privateHand: List<DominoTi
 @Composable
 fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
+    val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
+    val restoredDominoState = remember(savedMatches) {
+        runCatching { savedMatches.getString("domino_state", null)?.let { dominoFullStateFromJson(JSONObject(it)) } }.getOrNull()
+    }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
     var rooms by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
     var roomName by remember { mutableStateOf("Yalla Dominoes") }
-    var status by remember { mutableStateOf("أنشئ غرفة أو ابحث عن غرفة صديقك على نفس شبكة Wi‑Fi أو Hotspot.") }
+    var status by remember { mutableStateOf(if (restoredDominoState != null) "تم العثور على مباراة دومينو محفوظة. استضف غرفة جديدة لاستكمالها." else "أنشئ غرفة أو ابحث عن غرفة صديقك على نفس شبكة Wi‑Fi أو Hotspot.") }
     var connected by remember { mutableStateOf(false) }
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var hostClientId by remember { mutableStateOf<String?>(null) }
-    var remotePlayerStableId by remember { mutableStateOf<String?>(null) }
-    var hostState by remember { mutableStateOf<DominoState?>(null) }
+    var remotePlayerStableId by remember { mutableStateOf(savedMatches.getString("domino_remote_player", null)) }
+    var hostState by remember { mutableStateOf<DominoState?>(restoredDominoState) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<DominoTile>?>(null) }
     var selectedTileId by remember { mutableStateOf<Int?>(null) }
@@ -119,6 +147,8 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
 
     fun publishHostState() {
         val state = hostState ?: return
+        savedMatches.edit().putString("domino_state", dominoFullStateJson(state))
+            .putString("domino_remote_player", remotePlayerStableId).apply()
         val clientId = hostClientId ?: return
         network?.broadcast("domino_public", dominoPublicState(state))
         network?.sendToClient(clientId, "domino_hand", dominoPrivateHand(state.hands[1]))
@@ -174,6 +204,7 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                                 hostClientId = senderId
                                 if (!isResume) {
                                     remotePlayerStableId = returningPlayerId.takeIf { it.isNotBlank() }
+                                    savedMatches.edit().putString("domino_remote_player", remotePlayerStableId).apply()
                                     hostState = DominoesEngine.newGame(2)
                                 }
                                 network?.sendToClient(senderId, "domino_seat", "1")
