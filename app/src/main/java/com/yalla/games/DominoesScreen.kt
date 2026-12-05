@@ -136,7 +136,7 @@ private fun PlayerHand(player: Int, state: DominoState, selectedTileId: Int?, on
             Text(if (player == 0) "أنت  •  اللاعب ١" else "اللاعب ٢",
                 color = if (active) Gold else Ivory, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Text(if (active) "دورك الآن" else "$${state.hands[player].size} قطع",
+            Text(if (active) "دورك الآن" else "${state.hands[player].size} قطع",
                 color = if (active) Gold else Muted, fontSize = 9.sp)
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -157,8 +157,8 @@ private fun SidePlayerHand(player: Int, state: DominoState, selectedTileId: Int?
         .border(1.dp, if (active) Gold.copy(alpha = .8f) else Color.White.copy(alpha = .07f), RoundedCornerShape(11.dp))
         .padding(vertical = 5.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("لاعب $${player + 1}", color = if (active) Gold else Ivory, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-        Text("$${state.hands[player].size}", color = Muted, fontSize = 9.sp)
+        Text("لاعب ${player + 1}", color = if (active) Gold else Ivory, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        Text("${state.hands[player].size}", color = Muted, fontSize = 9.sp)
         state.hands[player].forEach { tile ->
             DominoTileView(tile, false, true, selectedTileId == tile.id && active, active, { onSelect(tile.id) })
         }
@@ -178,7 +178,7 @@ private fun DominoTable(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("طاولة اللعب", color = Ivory, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Text("السحب $${state.boneyard.size}", color = Muted, fontSize = 9.sp)
+                Text("السحب ${state.boneyard.size}", color = Muted, fontSize = 9.sp)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 EndValue("يسار", state.leftEnd)
@@ -219,10 +219,10 @@ private fun DominoTable(
             if (!state.finished) {
                 Text(when {
                     selected != null && legal.isEmpty() -> "هذه القطعة لا تناسب أي طرف"
-                    selected != null -> "تم اختيار $${selected.first} | $${selected.second} — اختر مكان وضعها"
+                    selected != null -> "تم اختيار ${selected.first} | ${selected.second} — اختر مكان وضعها"
                     !hasMove && state.boneyard.isNotEmpty() -> "لا توجد حركة متاحة — اسحب قطعة"
                     !hasMove -> "لا توجد حركة — يمكنك تمرير الدور"
-                    else -> "دور اللاعب $${state.currentPlayer + 1} • اختر قطعة من جانبه"
+                    else -> "دور اللاعب ${state.currentPlayer + 1} • اختر قطعة من جانبه"
                 }, color = if (selected != null && legal.isEmpty()) Color(0xFFFFC2A8) else Gold,
                     fontSize = 9.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
                 if (!hasMove) {
