@@ -152,6 +152,14 @@ class LocalRoomNetwork(
     }
 
     /** Send an action to the host. On the host, use broadcast() after validation. */
+    /** Close only this device's client connection while keeping discovery reusable. */
+    fun disconnectFromRoom() {
+        val socket = clientSocket
+        clientSocket = null
+        clientWriter = null
+        try { socket?.close() } catch (_: Exception) {}
+    }
+
     fun send(type: String, payload: String) {
         val writer = clientWriter
         if (writer != null && clientSocket?.isClosed == false) {
