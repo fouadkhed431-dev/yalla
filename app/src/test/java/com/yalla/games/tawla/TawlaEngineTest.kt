@@ -4,24 +4,45 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TawlaEngineTest {
-    @Test fun initialPositionHasFifteenCheckersEach(){
-        val s=TawlaEngine.newGame()
-        assertEquals(15,s.points.sumOf{it.coerceAtLeast(0)})
-        assertEquals(15,s.points.sumOf{(-it).coerceAtLeast(0)})
+    @Test fun initialPositionHasFifteenCheckersEach() {
+        val s = TawlaEngine.newGame()
+        assertEquals(15, s.points.sumOf { it.coerceAtLeast(0) })
+        assertEquals(15, s.points.sumOf { (-it).coerceAtLeast(0) })
     }
-    @Test fun doublesProvideFourMoves(){
-        val s=TawlaEngine.roll(TawlaEngine.newGame(),3,3)
-        assertEquals(4,s.dice.size)
-        assertTrue(TawlaEngine.legalMoves(s).all{it.die==3})
+
+    @Test fun doublesProvideFourMoves() {
+        val s = TawlaEngine.roll(TawlaEngine.newGame(), 3, 3)
+        assertEquals(4, s.dice.size)
+        assertTrue(TawlaEngine.legalMoves(s).all { it.die == 3 })
     }
-    @Test fun opponentBlockerPreventsLanding(){
-        val s=TawlaEngine.newGame().copy(points=TawlaEngine.newGame().points.toMutableList().also{it[2]=-2})
-        val rolled=TawlaEngine.roll(s,2,4)
-        assertFalse(TawlaEngine.legalMoves(rolled).any{it.to==2})
+
+    @Test fun opponentBlockerPreventsLanding() {
+        val s = TawlaEngine.newGame().copy(points = TawlaEngine.newGame().points.toMutableList().also { it[2] = -2 })
+        val rolled = TawlaEngine.roll(s, 2, 4)
+        assertFalse(TawlaEngine.legalMoves(rolled).any { it.to == 2 })
     }
-    @Test fun whiteCanEnterFromBarAtCorrectPoint(){
-        val s=TawlaEngine.newGame().copy(whiteBar=1)
-        val rolled=TawlaEngine.roll(s,3,5)
-        assertTrue(TawlaEngine.legalMoves(rolled).any{it.from==null && it.to==21 && it.die==3})
+
+    @Test fun whiteCanEnterFromBarAtCorrectPoint() {
+        val s = TawlaEngine.newGame().copy(whiteBar = 1)
+        val rolled = TawlaEngine.roll(s, 3, 5)
+        assertTrue(TawlaEngine.legalMoves(rolled).any { it.from == null && it.to == 21 && it.die == 3 })
+    }
+
+    @Test fun mustUseBothDiceWhenASequenceAllowsIt() {
+        val board = MutableList(24) { 0 }.also { it[0] = 1; it[21] = -2 }
+        val state = TawlaState(points = board, whiteBar = 1)
+        val rolled = TawlaEngine.roll(state, 5, 2)
+        val legal = TawlaEngine.legalMoves(rolled)
+        assertTrue(legal.isNotEmpty())
+        assertTrue(legal.all { it.die == 5 })
+    }
+
+    @Test fun mustUseHigherDieWhenOnlyOneCanBePlayed() {
+        val board = MutableList(24) { 0 }.also { it[0] = 1; it[21] = -2 }
+        val state = TawlaState(points = board, whiteBar = 1)
+        val rolled = TawlaEngine.roll(state, 2, 5)
+        val legal = TawlaEngine.legalMoves(rolled)
+        assertTrue(legal.isNotEmpty())
+        assertTrue(legal.all { it.die == 5 })
     }
 }
