@@ -74,4 +74,25 @@ class EstimationEngineTest {
         assertEquals(2, s.currentPlayer)
         assertEquals(1, s.tricks[2])
     }
+    @Test fun dashScoresOnlyWhenThePlayerTakesNoTricks() {
+        val hands = List(4) { player ->
+            List(13) { index -> EstCard(EstSuit.CLUBS, 14 - player, player * 13 + index) }
+        }
+        var s = EstState(
+            hands = hands,
+            currentPlayer = 0,
+            bids = listOf(13, -1, -1, -1),
+            scores = listOf(0, 0, 0, 0),
+            phase = EstPhase.PLAYING,
+            caller = 0
+        )
+        repeat(13) { index ->
+            for (player in 0..3) s = EstimationEngine.play(s, player, player * 13 + index)
+        }
+        assertEquals(EstPhase.ROUND_OVER, s.phase)
+        assertEquals(33, s.scores[1])
+        assertEquals(33, s.scores[2])
+        assertEquals(33, s.scores[3])
+    }
+
 }
