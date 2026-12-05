@@ -55,7 +55,7 @@ class TawlaEngineTest {
         )
         assertTrue(TawlaEngine.legalMoves(allowed).any { it.from == 20 && it.to == null && it.die == 6 })
 
-        val blockedBoard = MutableList(24) { 0 }.also { it[18] = 1; it[20] = 1 }
+        val blockedBoard = MutableList(24) { 0 }.also { it[20] = 1; it[21] = 1 }
         val blocked = TawlaEngine.roll(
             TawlaState(points = blockedBoard, turn = TawlaSide.WHITE), 6, 1
         )
@@ -69,7 +69,7 @@ class TawlaEngineTest {
         )
         assertTrue(TawlaEngine.legalMoves(allowed).any { it.from == 3 && it.to == null && it.die == 6 })
 
-        val blockedBoard = MutableList(24) { 0 }.also { it[3] = -1; it[5] = -1 }
+        val blockedBoard = MutableList(24) { 0 }.also { it[2] = -1; it[3] = -1 }
         val blocked = TawlaEngine.roll(
             TawlaState(points = blockedBoard, turn = TawlaSide.BLACK), 6, 1
         )
