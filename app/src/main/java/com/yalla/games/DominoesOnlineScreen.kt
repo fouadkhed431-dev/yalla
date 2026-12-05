@@ -264,7 +264,10 @@ fun DominoesOnlineScreen(onBack: () -> Unit) {
                 Text(status, color = OnlineGold, fontSize = 12.sp)
                 if (displayState == null) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = OnlineGold)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            CircularProgressIndicator(color = OnlineGold)
+                            Text(if (isHost) "الغرفة جاهزة — انتظر انضمام اللاعب الثاني" else "جارٍ استلام مقعدك وقطعك من المضيف", color = OnlineIvory)
+                        }
                     }
                 } else {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
