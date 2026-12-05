@@ -73,7 +73,8 @@ private fun YallaApp() {
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
             when {
-                selectedGame?.name == "Dominoes" -> DominoesScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "Dominoes" -> DominoesScreen(onBack = { selectedGame = null }, onOnline = { selectedGame = Game("Dominoes Online", "دومينو أونلاين", "Online", "2 players", "🁣", "Play across two phones") })
+                selectedGame?.name == "Dominoes Online" -> DominoesOnlineScreen(onBack = { selectedGame = Game("Dominoes", "دومينو", "Board & Tiles", "2–4 players", "🁣", "Classic tile matching") })
                 selectedGame?.name == "Dama" -> DamaScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "Basra" -> BasraScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "UNO" -> UnoScreen(onBack = { selectedGame = null })
