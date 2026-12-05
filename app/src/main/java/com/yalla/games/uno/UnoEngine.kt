@@ -40,7 +40,8 @@ object UnoEngine {
     }
     fun play(state: UnoState, card: UnoCard, chosenColor: UnoColor? = null): UnoState {
         require(canPlay(state, card)) { "Illegal UNO move" }
-        if (card.kind == UnoKind.WILD || card.kind == UnoKind.WILD_DRAW_FOUR) require(chosenColor != null)
+        if (card.color == null) require(chosenColor != null) { "Wild cards require a chosen color" }
+        else require(chosenColor == null) { "Only wild cards can choose a color" }
         val hand = state.players[state.currentPlayer].hand - card
         val players = state.players.toMutableList()
         players[state.currentPlayer] = players[state.currentPlayer].copy(hand = hand)
