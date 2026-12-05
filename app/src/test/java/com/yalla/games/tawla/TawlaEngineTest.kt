@@ -29,7 +29,7 @@ class TawlaEngineTest {
     }
 
     @Test fun mustUseBothDiceWhenASequenceAllowsIt() {
-        val board = MutableList(24) { 0 }.also { it[0] = 1 }
+        val board = MutableList(24) { 0 }.also { it[0] = 1; it[2] = -2; it[5] = -2 }
         val state = TawlaState(points = board, whiteBar = 1)
         val rolled = TawlaEngine.roll(state, 5, 2)
         val legal = TawlaEngine.legalMoves(rolled)
@@ -41,7 +41,7 @@ class TawlaEngineTest {
     }
 
     @Test fun mustUseHigherDieWhenOnlyOneCanBePlayed() {
-        val board = MutableList(24) { 0 }.also { it[0] = 1; it[21] = -2 }
+        val board = MutableList(24) { 0 }.also { it[0] = 1; it[2] = -2; it[5] = -2; it[21] = -2 }
         val state = TawlaState(points = board, whiteBar = 1)
         val rolled = TawlaEngine.roll(state, 2, 5)
         val legal = TawlaEngine.legalMoves(rolled)
