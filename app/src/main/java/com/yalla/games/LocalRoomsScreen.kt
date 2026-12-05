@@ -1,7 +1,12 @@
 package com.yalla.games
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -33,6 +38,21 @@ fun LocalRoomsScreen(onBack: () -> Unit) {
     var players by remember { mutableIntStateOf(1) }
     var roomName by remember { mutableStateOf("Yalla Room") }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
+    var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val wifiPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES
+        else Manifest.permission.ACCESS_FINE_LOCATION
+    val wifiPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val action = pendingPermissionAction
+        pendingPermissionAction = null
+        if (granted) action?.invoke() else status = "يلزم السماح بالوصول إلى الأجهزة القريبة لاكتشاف غرف اللعب."
+    }
+    fun withWifiPermission(action: () -> Unit) {
+        if (context.checkSelfPermission(wifiPermission) == PackageManager.PERMISSION_GRANTED) action()
+        else {
+            pendingPermissionAction = action
+            wifiPermissionLauncher.launch(wifiPermission)
+        }
+    }
 
     DisposableEffect(context) {
         val manager = LocalRoomNetwork(context, object : LocalRoomNetwork.Listener {
@@ -103,12 +123,12 @@ fun LocalRoomsScreen(onBack: () -> Unit) {
                         label = { Text("اسم الغرفة") },
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                     )
-                    Button(onClick = {
+                    Button(onClick = { withWifiPermission {
                         if (roomName.isNotBlank()) {
                             status = "جاري إنشاء الغرفة..."
                             network?.startHosting(roomName.trim())
                         }
-                    }, enabled = !connected, modifier = Modifier.fillMaxWidth(),
+                    } }, enabled = !connected, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF45D6D0), contentColor = Color(0xFF10131C))) {
                         Text("إنشاء واستضافة الغرفة")
                     }
@@ -118,11 +138,11 @@ fun LocalRoomsScreen(onBack: () -> Unit) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(18.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("الانضمام لغرفة", color = Color.White, fontWeight = FontWeight.Bold)
-                    Button(onClick = {
+                    Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف القريبة..."
                         network?.startDiscovery()
-                    }, enabled = !connected, modifier = Modifier.fillMaxWidth(),
+                    } }, enabled = !connected, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF252D40))) {
                         Text("ابحث عن الغرف")
                     }
