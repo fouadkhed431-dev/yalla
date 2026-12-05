@@ -74,4 +74,28 @@ class TrixEngineTest {
         }
         assertEquals(TrixPhase.GAME_OVER, s.phase)
     }
+    @Test fun doubledQueenTransfersBasePointsToDeclarer() {
+        val queen = TrixCard(TrixSuit.SPADES, 12, 0)
+        val state = TrixState(
+            hands = listOf(
+                emptyList(),
+                listOf(TrixCard(TrixSuit.SPADES, 14, 1)),
+                listOf(TrixCard(TrixSuit.SPADES, 2, 2)),
+                listOf(queen)
+            ),
+            contract = TrixContract.QUEENS,
+            currentPlayer = 0,
+            phase = TrixPhase.PLAYING,
+            kingdomOwner = 0,
+            doubledCards = mapOf(queen.id to 3)
+        ).copy(hands = listOf(listOf(TrixCard(TrixSuit.SPADES, 3, 3)), listOf(TrixCard(TrixSuit.SPADES, 14, 1)), listOf(TrixCard(TrixSuit.SPADES, 2, 2)), listOf(queen)))
+        var s = state
+        s = TrixEngine.play(s, 3)
+        s = TrixEngine.play(s, 1)
+        s = TrixEngine.play(s, 2)
+        s = TrixEngine.play(s, 0)
+        assertEquals(-50, s.scores[1])
+        assertEquals(25, s.scores[3])
+    }
+
 }
