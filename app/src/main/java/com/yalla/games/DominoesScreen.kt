@@ -89,7 +89,7 @@ fun DominoesScreen(onBack: () -> Unit) {
                             Text("المتبقي في السحب: ${state.boneyard.size}", color = MutedText, fontSize = 11.sp)
                         }
                         if (state.chain.isEmpty()) {
-                            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Text("◆", color = Gold, fontSize = 30.sp)
                                 Text("ابدأ أول قطعة", color = Ivory, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                 Text("اختر الدومينو من يدك", color = MutedText, fontSize = 12.sp)
