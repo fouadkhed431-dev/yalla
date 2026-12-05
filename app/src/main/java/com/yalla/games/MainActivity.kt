@@ -65,6 +65,7 @@ private fun YallaApp() {
     var query by remember { mutableStateOf("") }
     var selectedGame by remember { mutableStateOf<Game?>(null) }
     var showParty by remember { mutableStateOf(false) }
+    var showRooms by remember { mutableStateOf(false) }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Night, surface = Panel, primary = Cyan,
@@ -75,9 +76,10 @@ private fun YallaApp() {
                 selectedGame?.name == "Dominoes" -> DominoesScreen(onBack = { selectedGame = null })
                 selectedGame != null -> GameDetails(selectedGame!!, onBack = { selectedGame = null })
                 showParty -> PartyGamesScreen(onBack = { showParty = false })
+                showRooms -> LocalRoomsScreen(onBack = { showRooms = false })
                 else -> HomeScreen(
                     selectedCategory, { selectedCategory = it },
-                    query, { query = it }, { selectedGame = it }, { showParty = true }
+                    query, { query = it }, { selectedGame = it }, { showParty = true }, { showRooms = true }
                 )
             }
         }
@@ -91,7 +93,8 @@ private fun HomeScreen(
     query: String,
     onQuery: (String) -> Unit,
     onGame: (Game) -> Unit,
-    onParty: () -> Unit
+    onParty: () -> Unit,
+    onRooms: () -> Unit
 ) {
     val filtered = games.filter {
         (selectedCategory == "All" || it.category == selectedCategory) &&
@@ -124,8 +127,11 @@ private fun HomeScreen(
             ) {
                 Text("اللعب أحلى مع الصحاب", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text("Your hall. Your friends. Your games.", color = Muted, fontSize = 13.sp)
-                Button(onClick = onParty, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Night)) {
-                    Text("Explore party games", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onParty, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Night)) {
+                        Text("ألعاب اللمة", fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(onClick = onRooms) { Text("غرف Wi-Fi", color = Color.White) }
                 }
             }
         }
