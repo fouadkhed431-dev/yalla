@@ -38,6 +38,15 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 
 The Dominoes LAN mode is currently two-player; UNO LAN supports two to four players. Device-to-device testing is still required; if room discovery fails on a router, try a phone hotspot with all devices connected to it.
 
+#### Trying UNO LAN mode
+1. Connect the host and guest phones to the same Wi‑Fi network or hotspot.
+2. On the host, open **UNO → أونلاين**, choose 2–4 players, and tap **استضافة**.
+3. On each guest, open **UNO → أونلاين → البحث عن غرف**, then join the host's room.
+4. Each phone receives only its own hand; the host validates plays, draws, passes and wild-color choices.
+5. On Android 13 or later, approve the **Nearby devices** permission when prompted. On Android 12 or earlier, the app requests location permission only for local Wi‑Fi discovery.
+
+The room transport and game protocol have passed CI builds, but physical multi-phone gameplay and router/hotspot compatibility still need hands-on testing.
+
 ## Catalog
 Basra, Estimation, Tarneeb, Trix, Rummy, 400, 41, Dominoes, Tawla, Ludo, Dama, Chess, UNO, plus Egyptian party games.
 
