@@ -12,7 +12,8 @@ data class UnoState(
     val direction: Int = 1,
     val activeColor: UnoColor? = discardPile.lastOrNull()?.color,
     val pendingDraw: Int = 0,
-    val winner: Int? = null
+    val winner: Int? = null,
+    val drawnCardId: Int? = null
 )
 object UnoEngine {
     fun newGame(names: List<String>, seed: Long? = null): UnoState {
@@ -28,6 +29,7 @@ object UnoEngine {
     }
     fun canPlay(state: UnoState, card: UnoCard): Boolean {
         if (state.winner != null || card !in state.players[state.currentPlayer].hand) return false
+        if (state.drawnCardId != null && card.id != state.drawnCardId) return false
         if (state.pendingDraw > 0) return card.kind == UnoKind.DRAW_TWO || card.kind == UnoKind.WILD_DRAW_FOUR
         if (card.kind == UnoKind.WILD_DRAW_FOUR &&
             state.players[state.currentPlayer].hand.any { it.color == state.activeColor && it.kind != UnoKind.WILD_DRAW_FOUR }) return false
@@ -53,11 +55,13 @@ object UnoEngine {
         return state.copy(players = players, discardPile = state.discardPile + card,
             currentPlayer = next,
             direction = direction, activeColor = chosenColor ?: card.color, pendingDraw = pending,
-            winner = if (hand.isEmpty()) state.currentPlayer else null)
+            winner = if (hand.isEmpty()) state.currentPlayer else null, drawnCardId = null)
     }
     fun draw(state: UnoState, count: Int = 1): UnoState {
         require(state.winner == null)
-        val actual = if (state.pendingDraw > 0) state.pendingDraw else count
+        require(state.drawnCardId == null) { "Play the drawn card or pass before drawing again" }
+        val penaltyDraw = state.pendingDraw > 0
+        val actual = if (penaltyDraw) state.pendingDraw else count.coerceAtLeast(1)
         var pile = state.drawPile
         var discard = state.discardPile
         if (pile.size < actual) {
@@ -69,9 +73,22 @@ object UnoEngine {
         val players = state.players.toMutableList()
         val p = players[state.currentPlayer]
         players[state.currentPlayer] = p.copy(hand = p.hand + cards)
-        return state.copy(players = players, drawPile = pile.drop(actual), discardPile = discard,
-            currentPlayer = step(state.currentPlayer, state.direction, players.size, 1), pendingDraw = 0)
+        return state.copy(
+            players = players,
+            drawPile = pile.drop(actual),
+            discardPile = discard,
+            currentPlayer = if (penaltyDraw) step(state.currentPlayer, state.direction, players.size, 1) else state.currentPlayer,
+            pendingDraw = 0,
+            drawnCardId = if (penaltyDraw) null else cards.firstOrNull()?.id
+        )
     }
+
+    fun passAfterDraw(state: UnoState): UnoState {
+        require(state.winner == null && state.drawnCardId != null) { "You must draw before passing" }
+        return state.copy(currentPlayer = step(state.currentPlayer, state.direction, state.players.size, 1),
+            drawnCardId = null)
+    }
+
     private fun step(from: Int, direction: Int, count: Int, spaces: Int): Int =
         ((from + direction * spaces) % count + count) % count
 
