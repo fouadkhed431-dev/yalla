@@ -142,4 +142,55 @@ class BasraEngineTest {
         assertEquals(0, result.state.basras[0])
     }
 
+
+    @Test fun legalPlayRemovesCardAndAdvancesTurn() {
+        val state = BasraEngine.newGame(seed = 31)
+        val played = state.players[0].hand.first()
+
+        val result = BasraEngine.play(state, played)
+
+        assertFalse(result.state.players[0].hand.contains(played))
+        assertEquals(3, result.state.players[0].hand.size)
+        assertEquals(1, result.state.currentPlayer)
+    }
+
+    @Test fun rejectsPlayingAnotherPlayersCard() {
+        val state = BasraEngine.newGame(seed = 32)
+        val otherPlayersCard = state.players[1].hand.first()
+
+        try {
+            BasraEngine.play(state, otherPlayersCard)
+            fail("A player must not play a card from another player's hand")
+        } catch (_: IllegalArgumentException) {
+            // Expected: the selected card is not in the current player's hand.
+        }
+    }
+
+    @Test fun nextDealDistributesFourCardsToEachTwoPlayerHand() {
+        val state = BasraEngine.newGame(seed = 33).copy(
+            players = listOf(BasraPlayer("A", emptyList()), BasraPlayer("B", emptyList()))
+        )
+
+        val next = BasraEngine.dealNext(state)
+
+        assertEquals(listOf(4, 4), next.players.map { it.hand.size })
+        assertEquals(32, next.deck.size)
+        assertFalse(next.finished)
+    }
+
+    @Test fun nextDealDistributesFourCardsToEachFourPlayerHand() {
+        val state = BasraEngine.newGame(listOf("A", "B", "C", "D"), 34).copy(
+            players = listOf(
+                BasraPlayer("A", emptyList()), BasraPlayer("B", emptyList()),
+                BasraPlayer("C", emptyList()), BasraPlayer("D", emptyList())
+            )
+        )
+
+        val next = BasraEngine.dealNext(state)
+
+        assertEquals(listOf(4, 4, 4, 4), next.players.map { it.hand.size })
+        assertEquals(16, next.deck.size)
+        assertFalse(next.finished)
+    }
+
 }
