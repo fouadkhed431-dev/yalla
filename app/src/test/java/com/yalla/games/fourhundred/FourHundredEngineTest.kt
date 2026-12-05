@@ -9,4 +9,17 @@ class FourHundredEngineTest {
     @Test fun minimumBidRisesWithScore(){assertEquals(2,FourHundredEngine.minimumBid(29));assertEquals(3,FourHundredEngine.minimumBid(30));assertEquals(4,FourHundredEngine.minimumBid(40));assertEquals(5,FourHundredEngine.minimumBid(50))}
     @Test fun bidValuesChangeAfterThirty(){assertEquals(10,FourHundredEngine.bidValue(5,0));assertEquals(5,FourHundredEngine.bidValue(5,30));assertEquals(27,FourHundredEngine.bidValue(9,0))}
     @Test fun followSuitIsMandatory(){var s=FourHundredEngine.newGame(seed=3);for(p in 0..3)s=FourHundredEngine.bid(s,p,3);val lead=s.hands[s.currentPlayer].first();s=FourHundredEngine.play(s,s.currentPlayer,lead.id);val next=s.currentPlayer;if(s.hands[next].any{it.suit==lead.suit})assertTrue(FourHundredEngine.legalCards(s).all{it.suit==lead.suit})}
+    @Test fun anyHeartBeatsNonTrumpAce() {
+        val hands=listOf(
+            listOf(FourHundredCard(FourHundredSuit.CLUBS,14,1)),
+            listOf(FourHundredCard(FourHundredSuit.HEARTS,2,2)),
+            listOf(FourHundredCard(FourHundredSuit.SPADES,14,3)),
+            listOf(FourHundredCard(FourHundredSuit.DIAMONDS,14,4))
+        )
+        var s=FourHundredState(hands=hands,bids=listOf(2,2,2,2),phase=FourHundredPhase.PLAYING)
+        for(p in 0..3) s=FourHundredEngine.play(s,s.currentPlayer,hands[s.currentPlayer].single().id)
+        assertEquals(1,s.currentPlayer)
+        assertEquals(1,s.tricksWon[1])
+    }
+
 }
