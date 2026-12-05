@@ -29,7 +29,7 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - **Important:** the transport and lobby are not yet integrated with each game's authoritative state. Cross-phone multiplayer, private card hands, reconnect recovery and host migration are not complete.
 
 ## Catalog
-Basra, Trix, 400, 41, Tawla, Dominoes, Ludo, UNO, Dama, Chess, Basra, Tarneeb, Rummy, Estimation, plus Egyptian party games.
+Basra, Estimation, Tarneeb, Trix, Rummy, 400, 41, Dominoes, Tawla, Ludo, Dama, Chess, UNO, plus Egyptian party games.
 
 All 13 catalog games now have local playable screens. Some rulesets still need deeper validation/refinement (especially Estimation and Trix). All implemented games currently run locally on one device; cross-phone multiplayer integration is still in progress.
 
