@@ -51,9 +51,9 @@ private fun ludoStart(player: Int, count: Int) = when (count) {
     3 -> listOf(0, 17, 34)[player]
     else -> listOf(0, 13, 26, 39)[player]
 }
-private fun ludoPlayerPosition(player: Int, progress: Int, count: Int): Pair<Int, Int>? = when {
+private fun ludoPlayerPosition(player: Int, progress: Int, count: Int, color: LudoColor): Pair<Int, Int>? = when {
     progress in 0..51 -> ludoTrack[(ludoStart(player, count) + progress) % 52]
-    progress in 52..57 -> ludoLanes[player][progress - 52]
+    progress in 52..57 -> ludoLanes[ludoQuadrant(color)][progress - 52]
     else -> null
 }
 
@@ -66,7 +66,7 @@ private fun LudoBoard(state: LudoState) {
             val position = when {
                 token.progress == -1 -> ludoBaseSlots[ludoQuadrant(p.color)][tokenIndex]
                 token.progress == 58 -> listOf(6 to 6, 6 to 8, 8 to 8, 8 to 6)[ludoQuadrant(p.color)]
-                else -> ludoPlayerPosition(player, token.progress, state.players.size)
+                else -> ludoPlayerPosition(player, token.progress, state.players.size, p.color)
             }
             if (position != null) tokenPositions.getOrPut(position) { mutableListOf() }.add(playerColors[player])
         }
