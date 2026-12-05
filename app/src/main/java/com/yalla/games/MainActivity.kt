@@ -107,7 +107,18 @@ private fun YallaApp() {
                 selectedGame?.name == "400" -> FourHundredScreen(onBack = { selectedGame = null })
                 selectedGame != null -> GameDetails(selectedGame!!, onBack = { selectedGame = null })
                 showParty -> PartyGamesScreen(onBack = { showParty = false })
-                showRooms -> LocalRoomsScreen(onBack = { showRooms = false })
+                showRooms -> LocalRoomsScreen(
+                    onBack = { showRooms = false },
+                    onGame = { key ->
+                        showRooms = false
+                        selectedGame = when (key) {
+                            "Dominoes Online" -> Game(key, "دومينو أونلاين", "Online", "2 players", "🁣", "Play across two phones")
+                            "UNO Online" -> Game(key, "أونو أونلاين", "Online", "2–4 players", "🟨", "Play UNO across phones")
+                            "Tarneeb Online" -> Game(key, "طرنيب أونلاين", "Online", "4 players", "♠️", "Play across four phones")
+                            else -> Game("Estimation Online", "استيميشن أونلاين", "Online", "4 players", "🎴", "Play across four phones")
+                        }
+                    }
+                )
                 else -> HomeScreen(
                     selectedCategory, { selectedCategory = it },
                     query, { query = it }, { selectedGame = it }, { showParty = true }, { showRooms = true }
