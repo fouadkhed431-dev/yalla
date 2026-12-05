@@ -78,7 +78,7 @@ object LudoEngine {
     fun skipTurn(state:LudoState):LudoState {
         require(state.dice!=null && legalMoves(state).isEmpty()) { "A legal move is available" }
         val next=(state.currentPlayer+1)%state.players.size
-        return state.copy(currentPlayer=next,dice=null,message="Player ${next+1}'s turn")
+        return state.copy(currentPlayer=next,dice=null,consecutiveSixes=0,message="Player ${next+1}'s turn")
     }
     fun rollRandom(state:LudoState,random:Random=Random.Default)=roll(state,random.nextInt(1,7))
 }
