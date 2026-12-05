@@ -348,14 +348,15 @@ fun TrixOnlineScreen(onBack: () -> Unit) {
                         Text("انتهى العقد · اختر العقد التالي", color = TrixLanGold)
                         if (isHost) {
                             val choices = TrixEngine.availableContracts(displayState).ifEmpty { TrixContract.values().toList() }
+                            val chosenContract = choices.firstOrNull { it.name == nextContractName } ?: choices.first()
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 choices.forEach { contract ->
-                                    FilterChip(selected = nextContractName == contract.name, onClick = { nextContractName = contract.name },
+                                    FilterChip(selected = chosenContract == contract, onClick = { nextContractName = contract.name },
                                         label = { Text(trixLanContractName(contract)) })
                                 }
                             }
                             Button(onClick = {
-                                hostState = TrixEngine.nextRound(displayState, TrixContract.valueOf(nextContractName))
+                                hostState = TrixEngine.nextRound(displayState, chosenContract)
                                 publish()
                             }, modifier = Modifier.fillMaxWidth()) { Text(if (displayState.kingdomNumber == 4 && displayState.playedContracts.size == 5) "إنهاء اللعبة" else "ابدأ العقد التالي") }
                         }
