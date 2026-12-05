@@ -61,7 +61,13 @@ class LocalRoomNetwork(
     private var registrationListener: NsdManager.RegistrationListener? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
     private var multicastLock: WifiManager.MulticastLock? = null
-    private val localPlayerId = UUID.randomUUID().toString()
+    // Stable across screen recreation and app restarts so a returning player can reclaim the same seat.
+    private val localPlayerId: String = appContext.getSharedPreferences("yalla_network_identity", Context.MODE_PRIVATE)
+        .let { prefs ->
+            prefs.getString("player_id", null) ?: UUID.randomUUID().toString().also {
+                prefs.edit().putString("player_id", it).apply()
+            }
+        }
 
     val listeningPort: Int
         get() = serverSocket?.localPort ?: -1
