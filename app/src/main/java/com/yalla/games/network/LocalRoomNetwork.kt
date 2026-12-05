@@ -61,6 +61,24 @@ class LocalRoomNetwork(
     private var multicastLock: WifiManager.MulticastLock? = null
     private val localPlayerId = UUID.randomUUID().toString()
 
+    val listeningPort: Int
+        get() = serverSocket?.localPort ?: -1
+
+    /** Best-effort private IPv4 address for local Wi-Fi/hotspot invitations. */
+    fun localIpv4Address(): String = try {
+        val interfaces = java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())
+            .filter { it.isUp && !it.isLoopback }
+            .sortedByDescending { iface ->
+                val n = iface.name.lowercase()
+                if (n.contains("wlan") || n.contains("wifi") || n.contains("ap")) 0 else 1
+            }
+        interfaces.asSequence()
+            .flatMap { java.util.Collections.list(it.inetAddresses).asSequence() }
+            .filterIsInstance<java.net.Inet4Address>()
+            .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress && it.isSiteLocalAddress }
+            ?.hostAddress.orEmpty()
+    } catch (_: Exception) { "" }
+
     fun startHosting(roomName: String = "Yalla Room") {
         check(!closed.get()) { "Room network is closed" }
         if (isHosting) return
