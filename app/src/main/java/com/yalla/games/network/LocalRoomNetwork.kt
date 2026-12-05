@@ -87,6 +87,8 @@ class LocalRoomNetwork(
                 val server = ServerSocket(0)
                 serverSocket = server
                 isHosting = true
+                // TCP invitations work even if Android's optional NSD advertisement fails.
+                listener.onConnected(true)
                 val info = NsdServiceInfo().apply {
                     serviceName = roomName.take(40)
                     serviceType = SERVICE_TYPE
@@ -99,7 +101,6 @@ class LocalRoomNetwork(
                     override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}
                     override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {
                         serviceRegistered = true
-                        listener.onConnected(true)
                     }
                     override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) {
                         serviceRegistered = false
