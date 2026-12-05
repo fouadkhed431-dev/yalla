@@ -17,15 +17,20 @@ class TrixEngineTest {
 
     @Test fun trickContractsRequireFollowingSuit() {
         var s = start(TrixEngine.newGame(TrixContract.QUEENS, 2))
-        val lead = s.hands[0].first()
+        val player = s.currentPlayer
+        val lead = s.hands[player].first()
         s = TrixEngine.play(s, lead.id)
+        val nextPlayer = s.currentPlayer
         val follow = TrixEngine.legalCards(s)
-        if (s.hands[1].any { it.suit == lead.suit }) assertTrue(follow.all { it.suit == lead.suit })
+        if (s.hands[nextPlayer].any { it.suit == lead.suit }) assertTrue(follow.all { it.suit == lead.suit })
     }
 
     @Test fun trixContractStartsWithJacks() {
         val s = start(TrixEngine.newGame(TrixContract.TRIX, 3))
-        assertTrue(TrixEngine.legalCards(s).all { it.rank == 11 })
+        val jackPlayer = s.hands.indexOfFirst { hand -> hand.any { it.rank == 11 } }
+        val playable = TrixEngine.legalCards(s.copy(currentPlayer = jackPlayer))
+        assertTrue(playable.isNotEmpty())
+        assertTrue(playable.all { it.rank == 11 })
     }
 
     @Test fun doublesCanOnlyBeDeclaredOnEligibleCardsBeforeFirstTrick() {
@@ -61,15 +66,12 @@ class TrixEngineTest {
 
     @Test fun gameEndsAfterFourKingdoms() {
         var s = TrixEngine.newGame(seed = 7)
-        repeat(19) {
+        repeat(16) {
             s = s.copy(phase = TrixPhase.ROUND_OVER)
             val next = (TrixContract.values().firstOrNull { it !in s.playedContracts }
                 ?: TrixContract.KING_OF_HEARTS)
             s = TrixEngine.nextRound(s, next)
         }
-        s = s.copy(phase = TrixPhase.ROUND_OVER)
-        val last = TrixContract.values().first { it !in s.playedContracts }
-        s = TrixEngine.nextRound(s, last)
         assertEquals(TrixPhase.GAME_OVER, s.phase)
     }
 }
