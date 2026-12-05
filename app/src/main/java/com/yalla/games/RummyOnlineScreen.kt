@@ -267,9 +267,9 @@ fun RummyOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                         network?.stopDiscovery()
                         network?.joinRoom(host, roomPort)
                         status = "جاري الاتصال بالغرفة..."
-                    }
-                
-                    allowJoin = roomMode != "CREATE",)
+                    },
+                    allowJoin = roomMode != "CREATE"
+                    )
             }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(15.dp)).padding(14.dp),
