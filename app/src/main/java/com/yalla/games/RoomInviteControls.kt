@@ -52,7 +52,9 @@ fun RoomInviteControls(
     hostAddress: String,
     port: Int,
     onJoin: (String, Int) -> Unit,
-    allowJoin: Boolean = true
+    allowJoin: Boolean = true,
+    canReconnect: Boolean = false,
+    onReconnect: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     var showQr by remember { mutableStateOf(false) }
@@ -175,6 +177,12 @@ fun RoomInviteControls(
                 if (p != null && p in 1..65535 && manualHost.isNotBlank()) onJoin(manualHost.trim(), p)
             }, enabled = manualHost.isNotBlank() && ((manualPort.toIntOrNull() ?: 0) in 1..65535),
                 modifier = Modifier.fillMaxWidth()) { Text("اتصال") }
+        }
+        if (canReconnect && onReconnect != null) {
+            OutlinedButton(onClick = onReconnect, modifier = Modifier.fillMaxWidth()) {
+                Text("إعادة محاولة الاتصال بالغرفة")
+            }
+            Text("قد يعاملك المضيف كلاعب جديد إذا لم تكن الجلسة السابقة محفوظة.", fontSize = 10.sp)
         }
         if (scanMessage.isNotBlank()) Text(scanMessage, fontSize = 11.sp)
     }
