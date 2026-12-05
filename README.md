@@ -23,15 +23,16 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - Eight Egyptian party categories with team scoring and prompt/answer reveal.
 - Prompt packs are being expanded; content is not yet a comprehensive question database.
 
-### Local network foundation
-- Android NSD discovery for the Yalla service and TCP room transport are implemented in LocalRoomNetwork.
-- A room lobby can create/discover/join rooms and exchange basic room/chat packets.
-- **Important:** the transport and lobby are not yet integrated with each game's authoritative state. Cross-phone multiplayer, private card hands, reconnect recovery and host migration are not complete.
+### Local network multiplayer
+- Android NSD discovery and TCP room transport are implemented in LocalRoomNetwork.
+- **Dominoes now has a two-phone LAN match mode:** create/discover/join a room, host-authoritative move validation, synchronized table/turn state, private per-player hand delivery, draw/pass and next-round flow.
+- The current Dominoes LAN mode supports one host and one guest (2 players). It has not yet been physically validated across two separate Android devices in this development session.
+- Reconnect recovery, host migration, room authentication and online integration for the other games are still pending.
 
 ## Catalog
 Basra, Estimation, Tarneeb, Trix, Rummy, 400, 41, Dominoes, Tawla, Ludo, Dama, Chess, UNO, plus Egyptian party games.
 
-All 13 catalog games now have local playable screens. Some rulesets still need deeper validation/refinement (especially Estimation and Trix). All implemented games currently run locally on one device; cross-phone multiplayer integration is still in progress.
+All 13 catalog games have local playable screens. Dominoes additionally has a first two-phone LAN mode; physical device-to-device validation is still required. Some rulesets need deeper validation/refinement (especially Estimation and Trix).
 
 ## Build
 - Android Gradle Plugin 8.7.3
