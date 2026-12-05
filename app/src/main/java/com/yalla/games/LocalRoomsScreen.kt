@@ -41,7 +41,7 @@ private val onlineGames = listOf(
 )
 
 @Composable
-fun LocalRoomsScreen(mode: String = "CREATE", onBack: () -> Unit, onGame: (String) -> Unit) {
+fun LocalRoomsScreen(mode: String = "CREATE", onBack: () -> Unit, onGame: (String) -> Unit, onTutorial: (String) -> Unit = {}) {
     var cardsExpanded by remember { mutableStateOf(true) }
     var boardExpanded by remember { mutableStateOf(true) }
     val isCreate = mode == "CREATE"
@@ -70,11 +70,11 @@ fun LocalRoomsScreen(mode: String = "CREATE", onBack: () -> Unit, onGame: (Strin
             }
             item { CategoryHeader("CARD GAMES", "ألعاب الورق", cardsExpanded) { cardsExpanded = !cardsExpanded } }
             if (cardsExpanded) items(onlineGames.filter { it.category == "Cards" }.size) { i ->
-                GameCard(onlineGames.filter { it.category == "Cards" }[i]) { onGame(onlineGames.filter { it.category == "Cards" }[i].key) }
+                GameCard(onlineGames.filter { it.category == "Cards" }[i], onTutorial = { onTutorial(onlineGames.filter { it.category == "Cards" }[i].key) }) { onGame(onlineGames.filter { it.category == "Cards" }[i].key) }
             }
             item { CategoryHeader("BOARD GAMES", "ألعاب الطاولة", boardExpanded) { boardExpanded = !boardExpanded } }
             if (boardExpanded) items(onlineGames.filter { it.category == "Board" }.size) { i ->
-                GameCard(onlineGames.filter { it.category == "Board" }[i]) { onGame(onlineGames.filter { it.category == "Board" }[i].key) }
+                GameCard(onlineGames.filter { it.category == "Board" }[i], onTutorial = { onTutorial(onlineGames.filter { it.category == "Board" }[i].key) }) { onGame(onlineGames.filter { it.category == "Board" }[i].key) }
             }
             item {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF151D2C), RoundedCornerShape(14.dp)).padding(13.dp),
@@ -101,7 +101,7 @@ private fun CategoryHeader(title: String, arabic: String, expanded: Boolean, onC
 }
 
 @Composable
-private fun GameCard(game: OnlineGameEntry, onClick: () -> Unit) {
+private fun GameCard(game: OnlineGameEntry, onTutorial: () -> Unit, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF151D2C), RoundedCornerShape(15.dp))
             .clickable(onClick = onClick).padding(13.dp),
@@ -116,6 +116,7 @@ private fun GameCard(game: OnlineGameEntry, onClick: () -> Unit) {
             Text(game.subtitle, color = Color(0xFFE0BD75), fontSize = 11.sp)
             Text(game.players, color = Color(0xFF9AA4B5), fontSize = 10.sp)
             Text(game.detail, color = Color(0xFF9AA4B5), fontSize = 10.sp)
+            TextButton(onClick = onTutorial, contentPadding = PaddingValues(0.dp)) { Text("شرح وتجربة القواعد", color = Color(0xFFE0BD75), fontSize = 11.sp) }
         }
         Text("›", color = Color(0xFFE0BD75), fontSize = 26.sp)
     }
