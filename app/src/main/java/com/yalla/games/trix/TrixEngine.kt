@@ -12,7 +12,7 @@ data class TrixState(
     val contract:TrixContract,
     val currentPlayer:Int=0,
     val trick:List<TrixPlayed> = emptyList(),
-    val tableCards:Set<Int> = emptySet(),
+    val tableCards:Set<TrixCard> = emptySet(),
     val tricksWon:List<Int> = listOf(0,0,0,0),
     val scores:List<Int> = listOf(0,0,0,0),
     val finishOrder:List<Int> = emptyList(),
@@ -30,10 +30,9 @@ object TrixEngine {
         val hand=s.hands[s.currentPlayer]
         if(s.contract==TrixContract.TRIX){
             return hand.filter{card->
-                if(card.id in s.tableCards)false
+                if(card in s.tableCards)false
                 else {
-                    val played=s.tableCards.mapNotNull{id->allCards(s).firstOrNull{it.id==id}}
-                    val suitRanks=played.filter{it.suit==card.suit}.map{it.rank}
+                    val suitRanks=s.tableCards.filter{it.suit==card.suit}.map{it.rank}
                     if(suitRanks.isEmpty())card.rank==11
                     else card.rank==suitRanks.maxOrNull()!!+1 || card.rank==suitRanks.minOrNull()!!-1
                 }
@@ -43,14 +42,13 @@ object TrixEngine {
         val follow=hand.filter{it.suit==lead}
         return if(follow.isNotEmpty())follow else hand
     }
-    private fun allCards(s:TrixState):List<TrixCard> = s.hands.flatten()+s.trick.map{it.card}
     fun play(s:TrixState,cardId:Int):TrixState {
         require(s.phase==TrixPhase.PLAYING)
         val card=s.hands[s.currentPlayer].firstOrNull{it.id==cardId}?:error("Card not in hand")
         require(legalCards(s).any{it.id==cardId}){"Illegal Trix play"}
         val hands=s.hands.toMutableList();hands[s.currentPlayer]=hands[s.currentPlayer].filterNot{it.id==cardId}
         if(s.contract==TrixContract.TRIX){
-            val table=s.tableCards+card.id
+            val table=s.tableCards+card
             val order=if(hands[s.currentPlayer].isEmpty())s.finishOrder+s.currentPlayer else s.finishOrder
             val scores=s.scores.toMutableList()
             if(order.size> s.finishOrder.size)scores[s.currentPlayer]+=listOf(200,150,100,50)[(order.size-1).coerceIn(0,3)]
