@@ -202,7 +202,11 @@ private fun DominoTable(
                             onPlace(EndSide.LEFT)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            state.chain.forEach { tile -> DominoTileView(tile, false, true, false, false, {}) }
+                            state.chain.forEach { tile ->
+                                // Doubles (البِفّة) stand vertically; all other dominoes lie horizontally.
+                                val isDouble = tile.first == tile.second
+                                DominoTileView(tile, isDouble, true, false, false, {})
+                            }
                         }
                         PlaceTarget(selected != null && EndSide.RIGHT in legal, Modifier.padding(start = 4.dp)) {
                             onPlace(EndSide.RIGHT)
