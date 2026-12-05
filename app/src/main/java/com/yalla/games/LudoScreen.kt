@@ -42,10 +42,17 @@ private val ludoBaseSlots = listOf(
     listOf(10 to 10, 10 to 12, 12 to 10, 12 to 12),
     listOf(10 to 2, 10 to 4, 12 to 2, 12 to 4)
 )
-private val ludoStarts = listOf(0, 13, 26, 39)
 private val ludoSafe = setOf(0, 8, 13, 21, 26, 34, 39, 47)
-private fun ludoPlayerPosition(player: Int, progress: Int): Pair<Int, Int>? = when {
-    progress in 0..51 -> ludoTrack[(ludoStarts[player] + progress) % 52]
+private fun ludoQuadrant(color: LudoColor) = when (color) {
+    LudoColor.RED -> 0; LudoColor.GREEN -> 1; LudoColor.YELLOW -> 2; LudoColor.BLUE -> 3
+}
+private fun ludoStart(player: Int, count: Int) = when (count) {
+    2 -> listOf(0, 26)[player]
+    3 -> listOf(0, 17, 34)[player]
+    else -> listOf(0, 13, 26, 39)[player]
+}
+private fun ludoPlayerPosition(player: Int, progress: Int, count: Int): Pair<Int, Int>? = when {
+    progress in 0..51 -> ludoTrack[(ludoStart(player, count) + progress) % 52]
     progress in 52..57 -> ludoLanes[player][progress - 52]
     else -> null
 }
@@ -57,9 +64,9 @@ private fun LudoBoard(state: LudoState) {
     state.players.forEachIndexed { player, p ->
         p.tokens.forEachIndexed { tokenIndex, token ->
             val position = when {
-                token.progress == -1 -> ludoBaseSlots[player][tokenIndex]
-                token.progress == 58 -> listOf(6 to 6, 6 to 8, 8 to 8, 8 to 6)[player]
-                else -> ludoPlayerPosition(player, token.progress)
+                token.progress == -1 -> ludoBaseSlots[ludoQuadrant(p.color)][tokenIndex]
+                token.progress == 58 -> listOf(6 to 6, 6 to 8, 8 to 8, 8 to 6)[ludoQuadrant(p.color)]
+                else -> ludoPlayerPosition(player, token.progress, state.players.size)
             }
             if (position != null) tokenPositions.getOrPut(position) { mutableListOf() }.add(playerColors[player])
         }
@@ -83,9 +90,11 @@ private fun LudoBoard(state: LudoState) {
                         val laneOwner = ludoLanes.indexOfFirst { pos in it }
                         val trackIndex = ludoTrack.indexOf(pos)
                         val isCenter = row in 6..8 && col in 6..8
+                        val basePlayer = state.players.indexOfFirst { ludoQuadrant(it.color) == baseOwner }
+                        val lanePlayer = state.players.indexOfFirst { ludoQuadrant(it.color) == laneOwner }
                         val bg = when {
-                            baseOwner >= 0 -> playerColors[baseOwner].copy(alpha = .30f)
-                            laneOwner >= 0 -> playerColors[laneOwner].copy(alpha = .72f)
+                            baseOwner >= 0 && basePlayer >= 0 -> playerColors[basePlayer].copy(alpha = .30f)
+                            laneOwner >= 0 && lanePlayer >= 0 -> playerColors[lanePlayer].copy(alpha = .72f)
                             isCenter -> Color(0xFF3B4659)
                             trackIndex >= 0 -> if (pos in safeCoordinates) Color(0xFFFFE7A8) else Color(0xFFF1F0E9)
                             else -> Color(0xFF252D40)
