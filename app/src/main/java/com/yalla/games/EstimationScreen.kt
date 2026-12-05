@@ -36,7 +36,8 @@ fun EstimationScreen(onBack: () -> Unit, onOnline: () -> Unit = {}) {
                     Text("استيميشن", color = Color.White, fontSize = 27.sp)
                     Text("18 جولة · 4 لاعبين · مزايدة وحكم متغير", color = Color.LightGray, fontSize = 11.sp)
                 }
-                TextButton(onClick = onOnline) { Text("أونلاين") }\n                TextButton(onClick = { state = EstimationEngine.newGame(); warning = "" }) { Text("لعبة جديدة") }
+                TextButton(onClick = onOnline) { Text("أونلاين") }
+                TextButton(onClick = { state = EstimationEngine.newGame(); warning = "" }) { Text("لعبة جديدة") }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("الجولة ${state.roundNumber}/18", color = Color(0xFFFFD36E))
