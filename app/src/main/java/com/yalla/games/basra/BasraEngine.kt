@@ -18,20 +18,31 @@ data class BasraState(
     val table: List<PlayingCard>,
     val deck: List<PlayingCard>,
     val currentPlayer: Int = 0,
-    val captured: List<List<PlayingCard>> = listOf(emptyList(), emptyList()),
-    val basras: List<Int> = listOf(0, 0),
+    val captured: List<List<PlayingCard>> = List(players.size) { emptyList() },
+    val basras: List<Int> = List(players.size) { 0 },
     val finished: Boolean = false,
-    val lastCapturer: Int? = null
+    val lastCapturer: Int? = null,
+    val teamScores: List<Int> = listOf(0, 0)
 )
 data class BasraResult(val state: BasraState, val captured: List<PlayingCard>, val basra: Boolean)
 
 object BasraEngine {
     fun newGame(names: List<String> = listOf("أنت", "صاحبك"), seed: Long? = null): BasraState {
-        require(names.size == 2)
+        require(names.size == 2 || names.size == 4) { "Basra supports two or four players" }
         val cards = Suit.values().flatMap { suit -> (1..13).map { PlayingCard(it, suit) } }.toMutableList()
         if (seed == null) cards.shuffle() else cards.shuffle(kotlin.random.Random(seed))
-        val hands = names.indices.map { i -> BasraPlayer(names[i], cards.subList(i * 4, i * 4 + 4).toList()) }
-        return BasraState(hands, cards.subList(8, 12).toList(), cards.drop(12))
+        val hands = names.indices.map { i ->
+            BasraPlayer(names[i], cards.subList(i * 4, i * 4 + 4).toList())
+        }
+        val teamCount = if (names.size == 4) 2 else names.size
+        return BasraState(
+            players = hands,
+            table = cards.subList(names.size * 4, names.size * 4 + 4).toList(),
+            deck = cards.drop(names.size * 4 + 4),
+            captured = List(names.size) { emptyList() },
+            basras = List(names.size) { 0 },
+            teamScores = List(teamCount) { 0 }
+        )
     }
 
     fun play(state: BasraState, card: PlayingCard): BasraResult {
@@ -54,12 +65,13 @@ object BasraEngine {
         }
         val hands = state.players.toMutableList()
         hands[player] = hands[player].copy(hand = remainingHand)
+        val next = (player + 1) % state.players.size
         val result = state.copy(
             players = hands,
             table = newTable,
             captured = captured,
             basras = state.basras.mapIndexed { i, n -> if (i == player && cleared) n + 1 else n },
-            currentPlayer = 1 - player,
+            currentPlayer = next,
             lastCapturer = if (taken.isNotEmpty()) player else state.lastCapturer
         )
         return BasraResult(result, taken, cleared)
@@ -67,22 +79,42 @@ object BasraEngine {
 
     fun dealNext(state: BasraState): BasraState {
         if (state.deck.isEmpty() && state.players.all { it.hand.isEmpty() }) {
-            val recipient = state.lastCapturer ?: (1 - state.currentPlayer)
-            val last = state.captured.mapIndexed { i, cards -> cards + if (i == recipient) state.table else emptyList() }
-            val scores = state.players.mapIndexed { i, p ->
-                val cards = last[i]
-                p.copy(score = p.score + cards.sumOf { it.points } + state.basras[i] * 10 +
-                    if (cards.size > last[1 - i].size) 3 else 0)
+            val playerCount = state.players.size
+            val recipient = state.lastCapturer ?: (state.currentPlayer - 1 + playerCount) % playerCount
+            val finalCaptured = state.captured.mapIndexed { i, cards ->
+                cards + if (i == recipient) state.table else emptyList()
             }
-            return state.copy(players = scores, table = emptyList(), captured = last, finished = true)
+            val roundPoints = finalCaptured.mapIndexed { i, cards ->
+                cards.sumOf { it.points } + state.basras[i] * 10
+            }.toMutableList()
+            val scores = state.players.mapIndexed { i, player ->
+                player.copy(score = player.score + roundPoints[i])
+            }
+            val teamScores = state.teamScores.toMutableList()
+            if (playerCount == 2) {
+                val counts = finalCaptured.map { it.size }
+                if (counts[0] > counts[1]) roundPoints[0] += 3
+                else if (counts[1] > counts[0]) roundPoints[1] += 3
+                teamScores[0] += roundPoints[0]
+                teamScores[1] += roundPoints[1]
+            } else {
+                val team0Cards = finalCaptured[0].size + finalCaptured[2].size
+                val team1Cards = finalCaptured[1].size + finalCaptured[3].size
+                if (team0Cards > team1Cards) teamScores[0] += 3
+                else if (team1Cards > team0Cards) teamScores[1] += 3
+                teamScores[0] += roundPoints[0] + roundPoints[2]
+                teamScores[1] += roundPoints[1] + roundPoints[3]
+            }
+            return state.copy(players = scores, table = emptyList(), captured = finalCaptured,
+                teamScores = teamScores, finished = true)
         }
         if (state.players.any { it.hand.isNotEmpty() }) return state
-        val count = minOf(4, state.deck.size / 2)
-        if (count == 0) return state.copy(players = state.players.map { it.copy(hand = emptyList()) })
-        val hands = state.players.mapIndexed { i, p ->
-            p.copy(hand = state.deck.drop(i * count).take(count))
+        val count = minOf(4, state.deck.size / state.players.size)
+        if (count == 0) return state
+        val hands = state.players.mapIndexed { i, player ->
+            player.copy(hand = state.deck.drop(i * count).take(count))
         }
-        return state.copy(players = hands, deck = state.deck.drop(count * 2))
+        return state.copy(players = hands, deck = state.deck.drop(count * state.players.size))
     }
 
     private fun findSumCapture(table: List<PlayingCard>, target: Int): List<PlayingCard> {
