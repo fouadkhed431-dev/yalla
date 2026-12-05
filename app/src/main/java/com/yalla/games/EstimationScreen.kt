@@ -63,6 +63,10 @@ fun EstimationScreen(onBack: () -> Unit) {
                             try { state = EstimationEngine.bid(state, state.currentPlayer, -1); warning = "" }
                             catch (e: Exception) { warning = e.message ?: "مزايدة غير صالحة" }
                         }, modifier = Modifier.weight(1f)) { Text("دَش") }
+                        OutlinedButton(onClick = {
+                            try { state = EstimationEngine.bid(state, state.currentPlayer, 0); warning = "" }
+                            catch (e: Exception) { warning = e.message ?: "مزايدة غير صالحة" }
+                        }, modifier = Modifier.weight(1f)) { Text("تمرير") }
                         (4..7).forEach { v ->
                             Button(onClick = {
                                 try { state = EstimationEngine.bid(state, state.currentPlayer, v); warning = "" }
