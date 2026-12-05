@@ -28,9 +28,9 @@ class EstimationEngineTest {
         var s = EstimationEngine.newGame(3)
         s = EstimationEngine.bid(s, 0, 4)
         s = EstimationEngine.bid(s, 1, 4)
-        s = EstimationEngine.bid(s, 2, 4)
+        s = EstimationEngine.bid(s, 2, 5)
         try {
-            EstimationEngine.bid(s, 3, 4)
+            EstimationEngine.bid(s, 3, 0)
             fail("13 total should be rejected")
         } catch (_: IllegalArgumentException) { }
     }
