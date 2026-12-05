@@ -1,0 +1,249 @@
+package com.yalla.games.network
+
+import android.content.Context
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.Closeable
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Local Wi-Fi / hotspot transport for Yalla rooms.
+ *
+ * The host is authoritative: game modules validate actions on the host and
+ * broadcast resulting state packets to every connected phone.
+ * This class only transports packets; it never decides game rules.
+ */
+class LocalRoomNetwork(
+    context: Context,
+    private val listener: Listener
+) : Closeable {
+    interface Listener {
+        fun onRoomFound(name: String, host: String, port: Int) {}
+        fun onRoomLost(name: String) {}
+        fun onConnected(isHost: Boolean) {}
+        fun onPacket(senderId: String, type: String, payload: String) {}
+        fun onDisconnected(reason: String) {}
+        fun onError(message: String) {}
+    }
+
+    private val appContext = context.applicationContext
+    private val nsd = appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
+    private val executor: ExecutorService = Executors.newCachedThreadPool()
+    private val closed = AtomicBoolean(false)
+    private val clients = ConcurrentHashMap<String, Socket>()
+    private val writers = ConcurrentHashMap<String, BufferedWriter>()
+    private val discovered = ConcurrentHashMap<String, NsdServiceInfo>()
+
+    @Volatile private var serverSocket: ServerSocket? = null
+    @Volatile private var clientSocket: Socket? = null
+    @Volatile private var isHosting = false
+    @Volatile private var serviceRegistered = false
+    @Volatile private var discoveryStarted = false
+    private var registrationListener: NsdManager.RegistrationListener? = null
+    private var discoveryListener: NsdManager.DiscoveryListener? = null
+    private val localPlayerId = UUID.randomUUID().toString()
+
+    fun startHosting(roomName: String = "Yalla Room") {
+        check(!closed.get()) { "Room network is closed" }
+        if (isHosting) return
+        executor.execute {
+            try {
+                val server = ServerSocket(0)
+                serverSocket = server
+                isHosting = true
+                val info = NsdServiceInfo().apply {
+                    serviceName = roomName.take(40)
+                    serviceType = SERVICE_TYPE
+                    port = server.localPort
+                }
+                val reg = object : NsdManager.RegistrationListener {
+                    override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                        listener.onError("تعذر إعلان الغرفة على الشبكة (رمز $errorCode)")
+                    }
+                    override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}
+                    override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {
+                        serviceRegistered = true
+                        listener.onConnected(true)
+                    }
+                    override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) {
+                        serviceRegistered = false
+                    }
+                }
+                registrationListener = reg
+                nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, reg)
+                while (!closed.get() && isHosting) {
+                    val socket = server.accept()
+                    val id = UUID.randomUUID().toString()
+                    clients[id] = socket
+                    writers[id] = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
+                    executor.execute { readLoop(socket, id, true) }
+                }
+            } catch (e: Exception) {
+                if (!closed.get()) listener.onError("تعذر تشغيل الغرفة: ${e.message ?: "network error"}")
+            }
+        }
+    }
+
+    fun startDiscovery() {
+        check(!closed.get()) { "Room network is closed" }
+        if (discoveryStarted) return
+        val discovery = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(serviceType: String) { discoveryStarted = true }
+            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+                discoveryStarted = false
+                listener.onError("تعذر البحث عن الغرف (رمز $errorCode)")
+            }
+            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
+                discoveryStarted = false
+            }
+            override fun onDiscoveryStopped(serviceType: String) { discoveryStarted = false }
+            override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                if (serviceInfo.serviceType.trimEnd('.') != SERVICE_TYPE.trimEnd('.')) return
+                nsd.resolveService(serviceInfo, object : NsdManager.ResolveListener {
+                    override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
+                        listener.onError("تعذر الاتصال بالغرفة المكتشفة")
+                    }
+                    override fun onServiceResolved(info: NsdServiceInfo) {
+                        val host = info.host?.hostAddress ?: return
+                        discovered[info.serviceName] = info
+                        listener.onRoomFound(info.serviceName, host, info.port)
+                    }
+                })
+            }
+            override fun onServiceLost(serviceInfo: NsdServiceInfo) {
+                discovered.remove(serviceInfo.serviceName)
+                listener.onRoomLost(serviceInfo.serviceName)
+            }
+        }
+        discoveryListener = discovery
+        try {
+            nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discovery)
+        } catch (e: Exception) {
+            listener.onError("تعذر بدء البحث: ${e.message ?: "network error"}")
+        }
+    }
+
+    fun joinRoom(host: String, port: Int) {
+        check(!closed.get()) { "Room network is closed" }
+        executor.execute {
+            try {
+                val socket = Socket(host, port)
+                clientSocket = socket
+                listener.onConnected(false)
+                sendOnSocket(socket, localPlayerId, "join", JSONObject().put("playerId", localPlayerId).toString())
+                readLoop(socket, localPlayerId, false)
+            } catch (e: Exception) {
+                if (!closed.get()) listener.onError("تعذر الانضمام للغرفة: ${e.message ?: "connection failed"}")
+            }
+        }
+    }
+
+    /** Send an action to the host. On the host, use broadcast() after validation. */
+    fun send(type: String, payload: String) {
+        val socket = clientSocket
+        if (socket != null) {
+            try {
+                sendOnSocket(socket, localPlayerId, type, payload)
+            } catch (e: Exception) {
+                listener.onError("فشل إرسال الحركة")
+            }
+        } else {
+            listener.onError("لا يوجد اتصال بغرفة")
+        }
+    }
+
+    /** Host-only: broadcast the authoritative state to all connected players. */
+    fun broadcast(type: String, payload: String) {
+        if (!isHosting) {
+            listener.onError("إرسال للجميع متاح لمستضيف الغرفة فقط")
+            return
+        }
+        writers.forEach { (id, writer) ->
+            try {
+                synchronized(writer) {
+                    writer.write(encode(id, type, payload))
+                    writer.newLine()
+                    writer.flush()
+                }
+            } catch (_: Exception) {
+                disconnectClient(id)
+            }
+        }
+    }
+
+    private fun readLoop(socket: Socket, senderId: String, hostSide: Boolean) {
+        try {
+            val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+            while (!closed.get() && !socket.isClosed) {
+                val line = reader.readLine() ?: break
+                val packet = JSONObject(line)
+                val type = packet.optString("type")
+                val payload = packet.optString("payload")
+                val actualSender = if (hostSide) senderId else packet.optString("senderId", senderId)
+                listener.onPacket(actualSender, type, payload)
+            }
+        } catch (e: Exception) {
+            if (!closed.get()) listener.onDisconnected(e.message ?: "connection lost")
+        } finally {
+            if (hostSide) disconnectClient(senderId)
+            else if (!closed.get()) {
+                clientSocket = null
+                listener.onDisconnected("انقطع الاتصال بالغرفة")
+            }
+        }
+    }
+
+    private fun sendOnSocket(socket: Socket, senderId: String, type: String, payload: String) {
+        val writer = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
+        synchronized(writer) {
+            writer.write(encode(senderId, type, payload))
+            writer.newLine()
+            writer.flush()
+        }
+    }
+
+    private fun encode(senderId: String, type: String, payload: String): String =
+        JSONObject().put("senderId", senderId).put("type", type).put("payload", payload).toString()
+
+    private fun disconnectClient(id: String) {
+        writers.remove(id)
+        clients.remove(id)?.let { try { it.close() } catch (_: Exception) {} }
+    }
+
+    fun stopDiscovery() {
+        discoveryListener?.let {
+            try { nsd.stopServiceDiscovery(it) } catch (_: Exception) {}
+        }
+        discoveryListener = null
+        discoveryStarted = false
+    }
+
+    override fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        stopDiscovery()
+        registrationListener?.let {
+            try { nsd.unregisterService(it) } catch (_: Exception) {}
+        }
+        serviceRegistered = false
+        isHosting = false
+        try { serverSocket?.close() } catch (_: Exception) {}
+        try { clientSocket?.close() } catch (_: Exception) {}
+        clients.keys.toList().forEach(::disconnectClient)
+        executor.shutdownNow()
+    }
+
+    companion object {
+        private const val SERVICE_TYPE = "_yalla._tcp."
+    }
+}
