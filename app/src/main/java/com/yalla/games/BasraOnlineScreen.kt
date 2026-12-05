@@ -101,6 +101,7 @@ fun BasraOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var clientSeats by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
     var hostState by remember { mutableStateOf<BasraState?>(null) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<PlayingCard>?>(null) }
@@ -173,12 +174,18 @@ fun BasraOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                 handler.post {
                     when (type) {
                         "join" -> if (isHost) {
-                            val freeSeat = (1 until playerCount).firstOrNull { it !in clientSeats.keys }
+                            val playerId = runCatching { JSONObject(payload).optString("playerId") }.getOrDefault("")
+                            val returningSeat = clientPlayerIds.entries.firstOrNull { playerId.isNotBlank() && it.value == playerId }?.key
+                            val freeSeat = returningSeat ?: if (hostState == null) ((1 until playerCount).firstOrNull { it !in clientSeats.keys }) else null
                             if (freeSeat == null) network?.sendToClient(senderId, "room_full", "الغرفة مكتملة")
                             else {
                                 clientSeats = clientSeats + (freeSeat to senderId)
+                                if (playerId.isNotBlank()) clientPlayerIds = clientPlayerIds + (freeSeat to playerId)
                                 network?.sendToClient(senderId, "basra_seat", freeSeat.toString())
-                                if (clientSeats.size == playerCount - 1) beginGame()
+                                if (hostState != null) {
+                                    publish()
+                                    status = "عاد اللاعب إلى مقعده واستُعيدت حالة المباراة."
+                                } else if (clientSeats.size == playerCount - 1) beginGame()
                                 else {
                                     network?.sendToClient(senderId, "basra_wait", "في انتظار اكتمال اللاعبين: ${clientSeats.size + 1}/$playerCount")
                                     status = "انضم لاعب. ${clientSeats.size + 1}/$playerCount"
@@ -218,8 +225,6 @@ fun BasraOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                     val removed = clientSeats.entries.firstOrNull { it.value == clientId }?.key
                     if (isHost && removed != null) {
                         clientSeats = clientSeats - removed
-                        hostState = null
-                        network?.broadcast("basra_wait", "انقطع لاعب. ننتظر لاعبًا بديلًا.")
                         status = "انقطع لاعب. ${clientSeats.size + 1}/$playerCount متصلون."
                     }
                 }
