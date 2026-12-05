@@ -335,18 +335,16 @@ Button(onClick = { withWifiPermission {
                         status = "جاري تشغيل الغرفة..."
                         val serviceName = roomName.ifBlank { "Yalla UNO" }
                         network?.startHosting("$serviceName · $playerCount")
-                    } }, modifier = Modifier.fillMaxWidth())
+                    } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة") }
 }
- { Text("استضافة") }
                     Divider(color = Color.White.copy(alpha = .15f))
                     if (roomMode != "CREATE") {
 Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
                         network?.startDiscovery()
-                    } }, modifier = Modifier.fillMaxWidth())
+                    } }, modifier = Modifier.fillMaxWidth()) { Text("البحث عن غرف") }
 }
- { Text("البحث عن غرف") }
                     if (roomMode != "CREATE") {
 rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF253246), RoundedCornerShape(9.dp)).padding(8.dp),
