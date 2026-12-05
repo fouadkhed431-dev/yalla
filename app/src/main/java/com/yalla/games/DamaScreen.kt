@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 import com.yalla.games.dama.*
 
 @Composable
-fun DamaScreen(onBack: () -> Unit) {
+fun DamaScreen(onBack: () -> Unit, onOnline: () -> Unit = {}) {
     var state by remember { mutableStateOf(DamaEngine.newGame()) }
     var selected by remember { mutableStateOf<DamaPosition?>(null) }
     val legal = remember(state) { DamaEngine.legalMoves(state) }
@@ -31,7 +31,10 @@ fun DamaScreen(onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("‹ رجوع", color = Color(0xFF45D6D0), modifier = Modifier.clickable(onClick = onBack))
                 Spacer(Modifier.weight(1f))
-                Text("YALLA • DAMA", color = Color(0xFF9BA7BA), fontSize = 11.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onOnline) { Text("أونلاين") }
+                    Text("YALLA • DAMA", color = Color(0xFF9BA7BA), fontSize = 11.sp)
+                }
             }
             Text("لعبة الدامة", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
             Text(
