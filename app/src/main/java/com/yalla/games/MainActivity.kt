@@ -74,7 +74,7 @@ private fun YallaApp() {
             when {
                 selectedGame?.name == "Dominoes" -> DominoesScreen(onBack = { selectedGame = null })
                 selectedGame != null -> GameDetails(selectedGame!!, onBack = { selectedGame = null })
-                showParty -> PartyScreen(onBack = { showParty = false })
+                showParty -> PartyGamesScreen(onBack = { showParty = false })
                 else -> HomeScreen(
                     selectedCategory, { selectedCategory = it },
                     query, { query = it }, { selectedGame = it }, { showParty = true }
