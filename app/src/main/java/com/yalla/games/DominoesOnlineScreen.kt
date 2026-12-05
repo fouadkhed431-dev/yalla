@@ -1,0 +1,332 @@
+package com.yalla.games
+
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yalla.games.dominoes.DominoesEngine
+import com.yalla.games.dominoes.DominoState
+import com.yalla.games.dominoes.DominoTile
+import com.yalla.games.dominoes.EndSide
+import com.yalla.games.network.LocalRoomNetwork
+import org.json.JSONArray
+import org.json.JSONObject
+
+private val OnlineBg = Color(0xFF071713)
+private val OnlineFelt = Color(0xFF0D4938)
+private val OnlineGold = Color(0xFFE6BD76)
+private val OnlineIvory = Color(0xFFF5EEDC)
+
+private fun encodeDominoTile(tile: DominoTile) = JSONObject()
+    .put("id", tile.id).put("first", tile.first).put("second", tile.second)
+
+private fun decodeDominoTile(json: JSONObject) = DominoTile(
+    json.getInt("id"), json.getInt("first"), json.getInt("second")
+)
+
+private fun dominoPublicState(state: DominoState): String {
+    val chain = JSONArray().apply { state.chain.forEach { put(encodeDominoTile(it)) } }
+    val counts = JSONArray().apply { state.hands.forEach { put(it.size) } }
+    return JSONObject()
+        .put("chain", chain)
+        .put("handCounts", counts)
+        .put("boneyardCount", state.boneyard.size)
+        .put("currentPlayer", state.currentPlayer)
+        .put("consecutivePasses", state.consecutivePasses)
+        .put("winner", state.winner ?: -1)
+        .put("roundPoints", state.roundPoints)
+        .put("finished", state.finished)
+        .put("message", state.message)
+        .toString()
+}
+
+private fun dominoPrivateHand(hand: List<DominoTile>) =
+    JSONArray().apply { hand.forEach { put(encodeDominoTile(it)) } }.toString()
+
+private fun clientDominoState(publicJson: JSONObject, privateHand: List<DominoTile>, seat: Int): DominoState {
+    val chainJson = publicJson.getJSONArray("chain")
+    val chain = List(chainJson.length()) { decodeDominoTile(chainJson.getJSONObject(it)) }
+    val count = publicJson.optInt("boneyardCount", 0).coerceAtLeast(0)
+    val boneyard = List(count) { DominoTile(-1000 - it, 0, 0) }
+    val hands = MutableList(2) { emptyList<DominoTile>() }
+    hands[seat] = privateHand
+    return DominoState(
+        hands = hands,
+        boneyard = boneyard,
+        chain = chain,
+        currentPlayer = publicJson.optInt("currentPlayer", 0),
+        consecutivePasses = publicJson.optInt("consecutivePasses", 0),
+        winner = publicJson.optInt("winner", -1).takeIf { it >= 0 },
+        roundPoints = publicJson.optInt("roundPoints", 0),
+        message = publicJson.optString("message", ""),
+        finished = publicJson.optBoolean("finished", false)
+    )
+}
+
+@Composable
+fun DominoesOnlineScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
+    var rooms by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
+    var roomName by remember { mutableStateOf("Yalla Dominoes") }
+    var status by remember { mutableStateOf("أنشئ غرفة أو ابحث عن غرفة صديقك على نفس شبكة Wi‑Fi أو Hotspot.") }
+    var connected by remember { mutableStateOf(false) }
+    var isHost by remember { mutableStateOf(false) }
+    var seat by remember { mutableIntStateOf(-1) }
+    var hostClientId by remember { mutableStateOf<String?>(null) }
+    var hostState by remember { mutableStateOf<DominoState?>(null) }
+    var publicState by remember { mutableStateOf<JSONObject?>(null) }
+    var privateHand by remember { mutableStateOf<List<DominoTile>?>(null) }
+    var selectedTileId by remember { mutableStateOf<Int?>(null) }
+
+    fun publishHostState() {
+        val state = hostState ?: return
+        val clientId = hostClientId ?: return
+        network?.broadcast("domino_public", dominoPublicState(state))
+        network?.sendToClient(clientId, "domino_hand", dominoPrivateHand(state.hands[1]))
+    }
+
+    fun applyHostAction(player: Int, action: JSONObject) {
+        val state = hostState ?: return
+        if (state.finished || player != state.currentPlayer) return
+        try {
+            val next = when (action.getString("action")) {
+                "play" -> {
+                    val tileId = action.getInt("tileId")
+                    val side = if (action.optString("side") == "LEFT") EndSide.LEFT else EndSide.RIGHT
+                    DominoesEngine.play(state, player, tileId, side)
+                }
+                "draw" -> DominoesEngine.draw(state, player)
+                "pass" -> DominoesEngine.pass(state, player)
+                else -> return
+            }
+            hostState = next
+            publishHostState()
+            status = next.message
+            selectedTileId = null
+        } catch (e: Exception) {
+            status = e.message ?: "الحركة غير مسموحة"
+        }
+    }
+
+    DisposableEffect(context) {
+        val manager = LocalRoomNetwork(context, object : LocalRoomNetwork.Listener {
+            override fun onRoomFound(name: String, host: String, port: Int) {
+                mainHandler.post { rooms = rooms.filterNot { it.first == name } + Triple(name, host, port) }
+            }
+            override fun onRoomLost(name: String) {
+                mainHandler.post { rooms = rooms.filterNot { it.first == name } }
+            }
+            override fun onConnected(host: Boolean) {
+                mainHandler.post {
+                    connected = true
+                    isHost = host
+                    status = if (host) "الغرفة جاهزة. انتظر انضمام لاعب واحد." else "اتصلت بالمضيف، جاري استلام توزيع الأوراق..."
+                }
+            }
+            override fun onPacket(senderId: String, type: String, payload: String) {
+                mainHandler.post {
+                    when (type) {
+                        "join" -> if (isHost) {
+                            if (hostClientId == null) {
+                                hostClientId = senderId
+                                hostState = DominoesEngine.newGame(2)
+                                network?.sendToClient(senderId, "domino_seat", "1")
+                                publishHostState()
+                                status = "انضم لاعب. بدأت المباراة."
+                            } else {
+                                network?.sendToClient(senderId, "room_full", "الغرفة مكتملة")
+                            }
+                        }
+                        "domino_action" -> if (isHost && senderId == hostClientId) applyHostAction(1, JSONObject(payload))
+                        "domino_seat" -> {
+                            seat = payload.toIntOrNull() ?: -1
+                            status = "تم تخصيص المقعد ${seat + 1}. في انتظار توزيع الأوراق."
+                        }
+                        "domino_public" -> {
+                            publicState = JSONObject(payload)
+                            status = publicState?.optString("message", "المباراة جارية") ?: "المباراة جارية"
+                            selectedTileId = null
+                        }
+                        "domino_hand" -> {
+                            val array = JSONArray(payload)
+                            privateHand = List(array.length()) { decodeDominoTile(array.getJSONObject(it)) }
+                        }
+                        "room_full" -> status = payload
+                    }
+                }
+            }
+            override fun onDisconnected(reason: String) {
+                mainHandler.post {
+                    if (isHost) {
+                        hostClientId = null
+                        status = "انقطع اتصال اللاعب الآخر. يمكنك انتظار لاعب جديد أو بدء غرفة أخرى."
+                    } else {
+                        connected = false
+                        seat = -1
+                        status = "انقطع الاتصال: $reason"
+                    }
+                }
+            }
+            override fun onError(message: String) {
+                mainHandler.post { status = message }
+            }
+        })
+        network = manager
+        onDispose {
+            manager.close()
+            network = null
+            mainHandler.removeCallbacksAndMessages(null)
+        }
+    }
+
+    val displayState = if (isHost) hostState else {
+        val pub = publicState
+        val hand = privateHand
+        if (pub != null && hand != null && seat in 0..1) clientDominoState(pub, hand, seat) else null
+    }
+    val ownSeat = if (isHost) 0 else seat
+    val ownHand = displayState?.hands?.getOrNull(ownSeat).orEmpty()
+    val selectedTile = ownHand.firstOrNull { it.id == selectedTileId }
+    val legalSides = if (displayState != null && selectedTile != null) DominoesEngine.legalSides(displayState, selectedTile) else emptySet()
+    val isMyTurn = displayState != null && ownSeat >= 0 && displayState.currentPlayer == ownSeat && !displayState.finished
+    val canDraw = isMyTurn && ownHand.none { DominoesEngine.legalSides(displayState!!, it).isNotEmpty() } && displayState!!.boneyard.isNotEmpty()
+    val canPass = isMyTurn && ownHand.none { DominoesEngine.legalSides(displayState!!, it).isNotEmpty() } && displayState!!.boneyard.isEmpty()
+
+    Surface(Modifier.fillMaxSize(), color = OnlineBg) {
+        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("‹ رجوع", color = OnlineGold, modifier = Modifier.clickable(onClick = onBack))
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text("دومينو أونلاين", color = OnlineIvory, fontSize = 23.sp)
+                    Text("مباراة بين هاتفين · Wi‑Fi / Hotspot", color = Color.LightGray, fontSize = 11.sp)
+                }
+            }
+            if (!connected) {
+                Column(Modifier.fillMaxWidth().background(Color(0xFF102B24), RoundedCornerShape(15.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("إنشاء غرفة", color = OnlineIvory)
+                    OutlinedTextField(value = roomName, onValueChange = { roomName = it.take(32) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("اسم الغرفة") })
+                    Button(onClick = {
+                        status = "جاري تشغيل الغرفة..."
+                        network?.startHosting(roomName.ifBlank { "Yalla Dominoes" })
+                    }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
+                    Divider(color = Color.White.copy(alpha = .15f))
+                    Button(onClick = {
+                        rooms = emptyList()
+                        status = "جاري البحث عن الغرف..."
+                        network?.startDiscovery()
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A))) {
+                        Text("البحث عن مباراة")
+                    }
+                    rooms.forEach { room ->
+                        Row(Modifier.fillMaxWidth().background(Color(0xFF1B3A30), RoundedCornerShape(10.dp)).padding(9.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(room.first, color = OnlineIvory)
+                                Text(room.second, color = Color.LightGray, fontSize = 10.sp)
+                            }
+                            TextButton(onClick = {
+                                network?.stopDiscovery()
+                                status = "جاري الاتصال..."
+                                network?.joinRoom(room.second, room.third)
+                            }) { Text("انضمام") }
+                        }
+                    }
+                }
+            } else {
+                Text(status, color = OnlineGold, fontSize = 12.sp)
+                if (displayState == null) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = OnlineGold)
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (ownSeat == 0) "أنت: اللاعب الأول" else "أنت: اللاعب الثاني", color = OnlineIvory)
+                        val opponentCount = if (isHost) displayState.hands[1].size else (publicState?.optJSONArray("handCounts")?.optInt(0) ?: 7)
+                        Text("قطع الخصم: $opponentCount", color = Color.LightGray, fontSize = 11.sp)
+                    }
+                    Text("الدور: اللاعب ${displayState.currentPlayer + 1}", color = if (isMyTurn) OnlineGold else Color.LightGray)
+                    Column(Modifier.weight(1f).fillMaxWidth().background(OnlineFelt, RoundedCornerShape(16.dp)).padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("الطاولة", color = OnlineIvory)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            displayState.chain.forEach { tile ->
+                                Surface(color = OnlineIvory, shape = RoundedCornerShape(5.dp)) {
+                                    Text("${tile.first} | ${tile.second}", color = Color(0xFF202824),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp), fontSize = 13.sp)
+                                }
+                            }
+                            if (displayState.chain.isEmpty()) Text("ابدأ السلسلة بوضع أي قطعة", color = Color.LightGray)
+                        }
+                        Text("المخزن: ${displayState.boneyard.size} · ${displayState.message}", color = Color.White, fontSize = 11.sp)
+                        Text("نقاط الجولة: ${displayState.roundPoints}", color = OnlineGold)
+                    }
+                    Text("قطعك (${ownHand.size})", color = OnlineIvory)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        ownHand.forEach { tile ->
+                            val active = tile.id == selectedTileId
+                            Surface(color = if (active) OnlineGold else OnlineIvory, shape = RoundedCornerShape(7.dp),
+                                modifier = Modifier.clickable(enabled = isMyTurn, onClick = { selectedTileId = tile.id })) {
+                                Text("${tile.first} | ${tile.second}", color = Color(0xFF202824),
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 13.dp), fontSize = 14.sp)
+                            }
+                        }
+                    }
+                    if (isMyTurn && !displayState.finished) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Button(onClick = {
+                                val tile = selectedTile
+                                if (tile != null && EndSide.LEFT in legalSides) {
+                                    val action = JSONObject().put("action", "play").put("tileId", tile.id).put("side", "LEFT")
+                                    if (isHost) applyHostAction(0, action) else network?.send("domino_action", action.toString())
+                                }
+                            }, enabled = selectedTile != null && EndSide.LEFT in legalSides, modifier = Modifier.weight(1f)) { Text("يسار") }
+                            Button(onClick = {
+                                val tile = selectedTile
+                                if (tile != null && EndSide.RIGHT in legalSides) {
+                                    val action = JSONObject().put("action", "play").put("tileId", tile.id).put("side", "RIGHT")
+                                    if (isHost) applyHostAction(0, action) else network?.send("domino_action", action.toString())
+                                }
+                            }, enabled = selectedTile != null && EndSide.RIGHT in legalSides, modifier = Modifier.weight(1f)) { Text("يمين") }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            OutlinedButton(onClick = {
+                                val action = JSONObject().put("action", "draw")
+                                if (isHost) applyHostAction(0, action) else network?.send("domino_action", action.toString())
+                            }, enabled = canDraw, modifier = Modifier.weight(1f)) { Text("سحب") }
+                            OutlinedButton(onClick = {
+                                val action = JSONObject().put("action", "pass")
+                                if (isHost) applyHostAction(0, action) else network?.send("domino_action", action.toString())
+                            }, enabled = canPass, modifier = Modifier.weight(1f)) { Text("تمرير") }
+                        }
+                    }
+                    if (displayState.finished && isHost) {
+                        Button(onClick = {
+                            hostState = DominoesEngine.newGame(2)
+                            publishHostState()
+                            status = "بدأت جولة جديدة"
+                        }, modifier = Modifier.fillMaxWidth()) { Text("جولة جديدة") }
+                    }
+                }
+            }
+            Text(status, color = Color.LightGray, fontSize = 10.sp)
+        }
+    }
+}
