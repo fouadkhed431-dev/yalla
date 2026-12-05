@@ -13,9 +13,10 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - **Tarneeb:** 4-player bidding, trump selection, follow-suit enforcement, trick winner and contract scoring to 31. Local hot-seat play.
 - **Rummy:** 2–4 players, two-deck deal with jokers, draw/discard turns, Ace-high/low sequences, sets and declaration validation. Local hot-seat play.
 - **Estimation:** 4-player trick-taking, estimates from 0–13, follow-suit rules and exact-bid scoring. Local hot-seat play.
-- **41:** 2–4 players, four-card hands, Ace/face-card values, same-suit total scoring, draw/discard and knock. This is the current simple 41 ruleset and may need regional rule refinements.
+- **41 (Tarneeb 41):** 4 players in two teams, trump changes each deal based on the revealed indicator card, individual bids from 2–13, follow-suit play and team victory at 41 while the partner remains positive.
 - **Tawla:** 24-point board, dice and doubles, bar entry, hits, blocked points and bearing off. Local play; advanced dice-use priority and full match scoring still need refinement.
-- **Trix:** five contract modes (king of hearts, queens, diamonds, collections and Trix sequence), follow-suit rules, trick penalties and sequence scoring. Local hot-seat play; full kingdom rotation and regional scoring refinements remain.
+- **Trix:** five contract modes (king of hearts, queens, diamonds, collections and Trix sequence), follow-suit rules, trick penalties and sequence scoring. Local hot-seat play; full kingdom rotation and double rules remain.
+- **400:** four-player partnerships, hearts always trump, individual bids and scores, rising minimum bids, contract scoring and victory at 41 with a positive partner. Uses the documented Jawaker-style scoring table.
 - **Ludo:** 2–4 players, base entry on six, exact home finish, safe squares, captures and extra turns. Local pass-and-play; the current UI is a functional move/turn interface rather than a finished illustrated Ludo board.
 
 ### Party games
@@ -30,7 +31,7 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 ## Catalog
 Basra, Trix, 400, 41, Tawla, Dominoes, Ludo, UNO, Dama, Chess, Basra, Tarneeb, Rummy, Estimation, plus Egyptian party games.
 
-The remaining catalog entry still awaiting a full game engine and screen is 400. All implemented games currently run locally on one device; cross-phone multiplayer integration is still in progress.
+All 13 catalog games now have local playable screens. Some rulesets still need deeper validation/refinement (especially Estimation and Trix). All implemented games currently run locally on one device; cross-phone multiplayer integration is still in progress.
 
 ## Build
 - Android Gradle Plugin 8.7.3
