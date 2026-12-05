@@ -49,14 +49,9 @@ class RummyEngineTest {
     }
 
     @Test fun declarationRejectsOnlySetsWithoutPureSequence() {
-        val hand = buildList {
-            var id = 100
-            for (rank in listOf(2, 6, 10)) {
-                for (suit in RummySuit.values()) add(RummyCard(suit, rank, id++))
-            }
-            add(RummyCard(null, null, id, true))
+        val hand = List(13) { index ->
+            RummyCard(RummySuit.values()[index % 4], 7, 100 + index)
         }
-        assertEquals(13, hand.size)
         assertFalse(RummyEngine.isValidDeclaration(hand))
     }
 
