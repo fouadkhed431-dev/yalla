@@ -80,6 +80,7 @@ private fun chessStateFromJson(json: JSONObject): ChessState {
 @Composable
 fun ChessOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
+    val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
     var roomName by remember { mutableStateOf("Yalla Chess") }
@@ -89,8 +90,12 @@ fun ChessOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var hostClientId by remember { mutableStateOf<String?>(null) }
-    var remotePlayerStableId by remember { mutableStateOf<String?>(null) }
-    var hostState by remember { mutableStateOf<ChessState?>(null) }
+    var remotePlayerStableId by remember { mutableStateOf(savedMatches.getString("chess_remote_player", null)) }
+    var hostState by remember {
+        mutableStateOf(runCatching {
+            savedMatches.getString("chess_state", null)?.let { chessStateFromJson(JSONObject(it)) }
+        }.getOrNull())
+    }
     var publicState by remember { mutableStateOf<ChessState?>(null) }
     var selected by remember { mutableStateOf<ChessSquare?>(null) }
     var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -104,7 +109,14 @@ fun ChessOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
         if (context.checkSelfPermission(wifiPermission) == PackageManager.PERMISSION_GRANTED) action()
         else { pendingPermissionAction = action; permissionLauncher.launch(wifiPermission) }
     }
-    fun publish() { hostState?.let { network?.broadcast("chess_public", chessPublicJson(it)) } }
+    fun publish() {
+        hostState?.let {
+            val snapshot = chessPublicJson(it)
+            savedMatches.edit().putString("chess_state", snapshot)
+                .putString("chess_remote_player", remotePlayerStableId).apply()
+            network?.broadcast("chess_public", snapshot)
+        }
+    }
     fun applyMove(player: Int, from: ChessSquare, to: ChessSquare) {
         val state = hostState ?: return
         val expected = if (player == 0) ChessSide.WHITE else ChessSide.BLACK
