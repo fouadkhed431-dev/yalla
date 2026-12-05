@@ -188,30 +188,24 @@ private fun DominoTable(
                 .background(Color(0xFF0A3B2E)).border(1.dp, FeltEdge, RoundedCornerShape(13.dp)),
                 contentAlignment = Alignment.Center) {
                 if (state.chain.isEmpty()) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("✦", color = Gold, fontSize = 27.sp)
-                        Text("ابدأ اللعب هنا", color = Ivory, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text("اختر قطعة من يدك ثم اضغط هنا", color = Muted, fontSize = 9.sp, textAlign = TextAlign.Center)
-                        if (selected != null && EndSide.RIGHT in legal) {
-                            Button(onClick = { onPlace(EndSide.RIGHT) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) {
-                                Text("وضع القطعة المختارة")
-                            }
+                    // The opening domino is physically placed in the middle of the felt.
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        PlaceTarget(selected != null && EndSide.RIGHT in legal, Modifier) {
+                            onPlace(EndSide.RIGHT)
                         }
                     }
                 } else {
-                    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center) {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Drop targets sit directly beside the two ends of the domino chain.
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        PlaceTarget(selected != null && EndSide.LEFT in legal, Modifier.padding(end = 4.dp)) {
+                            onPlace(EndSide.LEFT)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                             state.chain.forEach { tile -> DominoTileView(tile, false, true, false, false, {}) }
                         }
-                        Spacer(Modifier.height(9.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            PlaceTarget("ضع يساراً", selected != null && EndSide.LEFT in legal,
-                                Modifier.weight(1f)) { onPlace(EndSide.LEFT) }
-                            PlaceTarget("ضع يميناً", selected != null && EndSide.RIGHT in legal,
-                                Modifier.weight(1f)) { onPlace(EndSide.RIGHT) }
+                        PlaceTarget(selected != null && EndSide.RIGHT in legal, Modifier.padding(start = 4.dp)) {
+                            onPlace(EndSide.RIGHT)
                         }
                     }
                 }
@@ -244,12 +238,18 @@ private fun DominoTable(
 }
 
 @Composable
-private fun PlaceTarget(label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(modifier.height(34.dp).clickable(enabled = enabled, onClick = onClick),
-        color = if (enabled) Gold else Color(0xFF153D31), shape = RoundedCornerShape(9.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) Ivory.copy(alpha = .45f) else FeltEdge)) {
+private fun PlaceTarget(enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    // A tile-sized physical insertion slot, not a text button.
+    Surface(modifier.width(48.dp).height(29.dp).clickable(enabled = enabled, onClick = onClick),
+        color = if (enabled) Gold.copy(alpha = .22f) else Color(0xFF153D31).copy(alpha = .45f),
+        shape = RoundedCornerShape(5.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            if (enabled) 2.dp else 1.dp,
+            if (enabled) Gold else FeltEdge.copy(alpha = .65f)
+        )) {
         Box(contentAlignment = Alignment.Center) {
-            Text(label, color = if (enabled) Ink else Muted.copy(alpha = .55f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text("+", color = if (enabled) Gold else Muted.copy(alpha = .28f),
+                fontSize = 17.sp, fontWeight = FontWeight.Light)
         }
     }
 }
