@@ -59,7 +59,11 @@ fun TawlaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
     var roomName by remember { mutableStateOf("Yalla Tawla") }
     var rooms by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
-    var status by remember { mutableStateOf("استضف غرفة أو انضم لغرفة صديقك على نفس Wi-Fi أو Hotspot.") }
+    var status by remember {
+        mutableStateOf(if (savedMatches.getString("tawla_state", null) != null)
+            "تم العثور على مباراة محفوظة. أنشئ غرفة جديدة لاستكمالها."
+        else "استضف غرفة أو انضم لغرفة صديقك على نفس Wi-Fi أو Hotspot.")
+    }
     var connected by remember { mutableStateOf(false) }
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
