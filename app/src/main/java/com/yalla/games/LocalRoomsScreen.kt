@@ -29,7 +29,8 @@ private val onlineGames = listOf(
     OnlineGameEntry("Tarneeb Online", "طرنيب", "Tarneeb LAN", "4 هواتف · فريقان", "♠️", "مزايدة وحكم و13 ورقة خاصة بكل لاعب"),
     OnlineGameEntry("Estimation Online", "استيميشن", "Estimation LAN", "4 هواتف", "🎴", "مزايدات وجولات وحساب نقاط موحد"),
     OnlineGameEntry("Dama Online", "دامة", "Dama LAN", "هاتفان · لاعبان", "⚫", "لوحة مشتركة وحركات يتحقق منها المضيف"),
-    OnlineGameEntry("Chess Online", "شطرنج", "Chess LAN", "هاتفان · لاعبان", "♟️", "مباراة شطرنج متزامنة مع تحقق من قانونية النقلات")
+    OnlineGameEntry("Chess Online", "شطرنج", "Chess LAN", "هاتفان · لاعبان", "♟️", "مباراة شطرنج متزامنة مع تحقق من قانونية النقلات"),
+    OnlineGameEntry("Ludo Online", "لودو", "Ludo LAN", "2–4 هواتف", "🔴", "رمي نرد وتحريك قطع ومزامنة اللوحة عبر المضيف")
 )
 
 @Composable
