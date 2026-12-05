@@ -19,14 +19,14 @@ private fun suitLabel(s:TarneebSuit)=when(s){TarneebSuit.CLUBS->"♣";TarneebSui
 private fun rankLabel(r:Int)=when(r){11->"J";12->"Q";13->"K";14->"A";else->r.toString()}
 
 @Composable
-fun TarneebScreen(onBack:()->Unit){
+fun TarneebScreen(onBack:()->Unit, onOnline:()->Unit = {}){
     var state by remember{mutableStateOf(TarneebEngine.newGame())}
     Surface(Modifier.fillMaxSize(),color=Color(0xFF10131C)){
         Column(Modifier.fillMaxSize().padding(15.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             Text("‹ رجوع",color=Color(0xFF45D6D0),modifier=Modifier.clickable(onClick=onBack))
             Row(verticalAlignment=Alignment.CenterVertically){
                 Column(Modifier.weight(1f)){Text("طرنيب",color=Color.White,fontSize=28.sp);Text("Tarneeb · 4 players · local",color=Color.LightGray,fontSize=12.sp)}
-                TextButton(onClick={state=TarneebEngine.newGame()}){Text("جديدة")}
+                TextButton(onClick=onOnline){Text("أونلاين")}\n                TextButton(onClick={state=TarneebEngine.newGame()}){Text("جديدة")}
             }
             Text(state.message,color=Color(0xFF45D6D0))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
