@@ -28,4 +28,49 @@ class RummyEngineTest {
         )
         assertTrue(RummyEngine.isValidDeclaration(hand))
     }
+
+    @Test fun declarationAcceptsJokerInImpureSequenceWhenPureSequenceExists() {
+        val hand = listOf(
+            RummyCard(RummySuit.CLUBS, 2, 1),
+            RummyCard(RummySuit.CLUBS, 3, 2),
+            RummyCard(RummySuit.CLUBS, 4, 3),
+            RummyCard(RummySuit.HEARTS, 5, 4),
+            RummyCard(RummySuit.HEARTS, 6, 5),
+            RummyCard(null, null, 6, true),
+            RummyCard(RummySuit.SPADES, 9, 7),
+            RummyCard(RummySuit.HEARTS, 9, 8),
+            RummyCard(RummySuit.CLUBS, 9, 9),
+            RummyCard(RummySuit.DIAMONDS, 10, 10),
+            RummyCard(RummySuit.DIAMONDS, 11, 11),
+            RummyCard(RummySuit.DIAMONDS, 12, 12),
+            RummyCard(RummySuit.DIAMONDS, 13, 13)
+        )
+        assertTrue(RummyEngine.isValidDeclaration(hand))
+    }
+
+    @Test fun declarationRejectsOnlySetsWithoutPureSequence() {
+        val hand = buildList {
+            var id = 100
+            for (rank in 7..9) {
+                for (suit in RummySuit.values()) add(RummyCard(suit, rank, id++))
+            }
+            add(RummyCard(null, null, id, true))
+        }
+        assertEquals(13, hand.size)
+        assertFalse(RummyEngine.isValidDeclaration(hand))
+    }
+
+    @Test fun drawingDiscardPileTakesOnlyTopCardAndRequiresDiscard() {
+        var state = RummyEngine.newGame(2, 9)
+        val top = state.discard.last()
+        state = RummyEngine.drawDiscard(state)
+        assertTrue(state.hasDrawn)
+        assertEquals(top, state.hands[0].last())
+        assertTrue(state.discard.isEmpty())
+        val discardId = state.hands[0].first().id
+        state = RummyEngine.discard(state, discardId)
+        assertFalse(state.hasDrawn)
+        assertEquals(1, state.currentPlayer)
+        assertEquals(discardId, state.discard.last().id)
+    }
 }
