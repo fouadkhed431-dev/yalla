@@ -46,10 +46,14 @@ object RummyEngine {
         return s.copy(hands=hands,discard=s.discard+card,currentPlayer=(s.currentPlayer+1)%s.hands.size,
             hasDrawn=false,message="Player ${(s.currentPlayer+1)%s.hands.size+1}'s turn")
     }
-    fun declare(s:RummyState):RummyState {
+    fun declare(s:RummyState,discardId:Int):RummyState {
         require(s.phase==RummyPhase.PLAYING && s.hasDrawn)
-        require(isValidDeclaration(s.hands[s.currentPlayer])){"Cards do not form a valid declaration"}
-        return s.copy(phase=RummyPhase.WON,winner=s.currentPlayer,message="Player ${s.currentPlayer+1} wins!")
+        val hand=s.hands[s.currentPlayer]
+        val discarded=hand.firstOrNull{it.id==discardId}?:error("Card not in hand")
+        val finalHand=hand.filterNot{it.id==discardId}
+        require(isValidDeclaration(finalHand)){"Cards do not form a valid declaration"}
+        val hands=s.hands.toMutableList();hands[s.currentPlayer]=finalHand
+        return s.copy(hands=hands,discard=s.discard+discarded,phase=RummyPhase.WON,winner=s.currentPlayer,message="Player ${s.currentPlayer+1} wins!")
     }
     fun isValidDeclaration(hand:List<RummyCard>):Boolean {
         if(hand.size!=13)return false
