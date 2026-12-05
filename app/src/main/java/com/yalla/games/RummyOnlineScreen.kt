@@ -40,6 +40,29 @@ private fun rummyLanCardFromJson(json: JSONObject): RummyCard {
     return RummyCard(suit, rank, json.getInt("id"), json.optBoolean("joker", false))
 }
 
+
+private fun rummyFullStateJson(state: RummyState): String {
+    fun cards(items: List<RummyCard>) = JSONArray().apply { items.forEach { put(rummyLanCardJson(it)) } }
+    return JSONObject()
+        .put("hands", JSONArray().apply { state.hands.forEach { put(cards(it)) } })
+        .put("stock", cards(state.stock)).put("discard", cards(state.discard))
+        .put("currentPlayer", state.currentPlayer).put("hasDrawn", state.hasDrawn)
+        .put("phase", state.phase.name).put("winner", state.winner ?: JSONObject.NULL)
+        .put("message", state.message).toString()
+}
+private fun rummyFullStateFromJson(json: JSONObject): RummyState {
+    fun cards(array: JSONArray) = List(array.length()) { rummyLanCardFromJson(array.getJSONObject(it)) }
+    val handsJson = json.getJSONArray("hands")
+    return RummyState(
+        hands = List(handsJson.length()) { cards(handsJson.getJSONArray(it)) },
+        stock = cards(json.getJSONArray("stock")), discard = cards(json.getJSONArray("discard")),
+        currentPlayer = json.getInt("currentPlayer"), hasDrawn = json.optBoolean("hasDrawn"),
+        phase = RummyPhase.valueOf(json.getString("phase")),
+        winner = if (json.isNull("winner")) null else json.getInt("winner"),
+        message = json.optString("message")
+    )
+}
+
 private fun rummyLanCardName(card: RummyCard): String = if (card.joker) "🃏" else
     (when (card.rank) { 1 -> "A"; 11 -> "J"; 12 -> "Q"; 13 -> "K"; else -> card.rank?.toString() ?: "" }) +
         (when (card.suit) {
@@ -83,18 +106,24 @@ private fun rummyLanClientState(pub: JSONObject, privateHand: List<RummyCard>, s
 @Composable
 fun RummyOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
+    val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
+    val restoredState = remember(savedMatches) { runCatching { savedMatches.getString("rummy_state", null)?.let { rummyFullStateFromJson(JSONObject(it)) } }.getOrNull() }
+    val restoredIds = remember(savedMatches) { runCatching {
+        val obj = JSONObject(savedMatches.getString("rummy_player_ids", "{}") ?: "{}")
+        buildMap { obj.keys().forEach { key -> put(key.toInt(), obj.getString(key)) } }
+    }.getOrDefault(emptyMap()) }
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
     var roomName by remember { mutableStateOf("Yalla Rummy") }
-    var playerCount by remember { mutableIntStateOf(2) }
+    var playerCount by remember { mutableIntStateOf(restoredState?.hands?.size ?: 2) }
     var rooms by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
-    var status by remember { mutableStateOf("استضف غرفة أو انضم لغرفة صديقك على نفس Wi-Fi أو Hotspot.") }
+    var status by remember { mutableStateOf(if (restoredState != null) "تم العثور على مباراة رامي محفوظة. استضف غرفة جديدة لاستكمالها." else "استضف غرفة أو انضم لغرفة صديقك على نفس Wi-Fi أو Hotspot.") }
     var connected by remember { mutableStateOf(false) }
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var clientSeats by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var hostState by remember { mutableStateOf<RummyState?>(null) }
+    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(restoredIds) }
+    var hostState by remember { mutableStateOf<RummyState?>(restoredState) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<RummyCard>?>(null) }
     var selectedId by remember { mutableIntStateOf(-1) }
@@ -113,6 +142,9 @@ fun RummyOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
 
     fun publish() {
         val state = hostState ?: return
+        val ids = JSONObject().apply { clientPlayerIds.forEach { (seatNo, playerId) -> put(seatNo.toString(), playerId) } }
+        savedMatches.edit().putString("rummy_state", rummyFullStateJson(state))
+            .putString("rummy_player_ids", ids.toString()).apply()
         network?.broadcast("rummy_public", rummyLanPublicJson(state))
         clientSeats.forEach { (playerSeat, clientId) ->
             network?.sendToClient(clientId, "rummy_hand", rummyLanHandJson(state.hands[playerSeat]))
@@ -172,7 +204,11 @@ fun RummyOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                             if (freeSeat == null) network?.sendToClient(senderId, "room_full", "الغرفة مكتملة")
                             else {
                                 clientSeats = clientSeats + (freeSeat to senderId)
-                                if (playerId.isNotBlank()) clientPlayerIds = clientPlayerIds + (freeSeat to playerId)
+                                if (playerId.isNotBlank()) {
+                                    clientPlayerIds = clientPlayerIds + (freeSeat to playerId)
+                                    val ids = JSONObject().apply { clientPlayerIds.forEach { (seatNo, stableId) -> put(seatNo.toString(), stableId) } }
+                                    savedMatches.edit().putString("rummy_player_ids", ids.toString()).apply()
+                                }
                                 network?.sendToClient(senderId, "rummy_seat", freeSeat.toString())
                                 if (hostState != null) {
                                     publish()
