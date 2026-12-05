@@ -28,4 +28,35 @@ class BasraEngineTest {
         assertTrue(result.state.table.isEmpty())
         assertEquals(listOf(target), result.captured)
     }
+    @Test fun faceCardsDoNotCountAsTenInSumCapture() {
+        val handCard = PlayingCard(5, Suit.SPADES)
+        val five = PlayingCard(5, Suit.CLUBS)
+        val king = PlayingCard(13, Suit.HEARTS)
+        val state = BasraEngine.newGame(seed = 5).copy(
+            players = listOf(
+                BasraPlayer("A", listOf(handCard)),
+                BasraPlayer("B", emptyList())
+            ),
+            table = listOf(king, five)
+        )
+        val result = BasraEngine.play(state, handCard)
+        assertEquals(listOf(five), result.captured)
+        assertEquals(listOf(king), result.state.table)
+    }
+
+    @Test fun finalTableGoesToLastPlayerWhoCaptured() {
+        val tableCard = PlayingCard(7, Suit.HEARTS)
+        val state = BasraEngine.newGame(seed = 6).copy(
+            players = listOf(BasraPlayer("A", emptyList()), BasraPlayer("B", emptyList())),
+            table = listOf(tableCard),
+            deck = emptyList(),
+            currentPlayer = 1,
+            lastCapturer = 0
+        )
+        val finished = BasraEngine.dealNext(state)
+        assertTrue(finished.finished)
+        assertEquals(listOf(tableCard), finished.captured[0])
+        assertTrue(finished.captured[1].isEmpty())
+    }
+
 }
