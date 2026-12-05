@@ -12,12 +12,12 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - **Chess:** legal move validation, check/checkmate and stalemate, castling, en passant and automatic queen promotion. Local two-player pass-and-play; advanced draw rules (repetition/50-move/insufficient material) are not yet included.
 - **Tarneeb:** 4-player bidding, trump selection, follow-suit enforcement, trick winner and contract scoring to 31. Local hot-seat play.
 - **Rummy:** 2–4 players, two-deck deal with jokers, draw/discard turns, Ace-high/low sequences, sets and declaration validation. Local hot-seat play.
-- **Estimation:** playable 4-player trick-taking prototype with 0–13 estimates, follow-suit and exact-bid scoring. The full regional 18-round auction/trump/risk scoring sequence still needs implementation.
+- **Estimation:** 4-player, 18-round cycle; dealer-relative auction with pass/dash and 4–13 bids, caller-selected trump in rounds 1–13, fixed trump schedule in rounds 14–18, follow-suit/trump trick resolution, exact-bid, caller/risk/sole-success bonuses and consecutive no-success multipliers. Regional table rules can vary; the implementation follows the documented rules profile in the engine.
 - **41 (Tarneeb 41):** 4 players in two teams, trump changes each deal based on the revealed indicator card, individual bids from 2–13, follow-suit play and team victory at 41 while the partner remains positive.
-- **Tawla:** 24-point board, dice and doubles, bar entry, hits, blocked points and bearing off. Local play; advanced dice-use priority and full match scoring still need refinement.
-- **Trix:** five contract modes (king of hearts, queens, diamonds, collections and Trix sequence), follow-suit rules, trick penalties and sequence scoring. Local hot-seat play; full kingdom rotation and double rules remain.
+- **Tawla:** 24-point board, dice and doubles, bar entry, hits, blocked points and bearing off; legal move sequences enforce maximum dice usage and the higher-die rule when only one die can be used. Local play; match-level gammon/backgammon scoring and match score are not yet included.
+- **Trix:** four rotating kingdoms with five different contracts each (20 contracts per complete game), declaration phase for King/Queens doubles, follow-suit rules, contract penalties, Trix sequence finish-order scoring and cumulative scores. Local hot-seat play; double transfer scoring uses the selected implementation profile and should be checked against the house rules used by the players.
 - **400:** four-player partnerships, hearts always trump, individual bids and scores, rising minimum bids, contract scoring and victory at 41 with a positive partner. Uses the documented Jawaker-style scoring table.
-- **Ludo:** 2–4 players, base entry on six, exact home finish, safe squares, captures and extra turns. Local pass-and-play; the current UI is a functional move/turn interface rather than a finished illustrated Ludo board.
+- **Ludo:** full 15×15 board UI for 2–4 players, base entry on six, exact home finish, safe squares, captures and extra turns. Local pass-and-play.
 
 ### Party games
 - Eight Egyptian party categories with team scoring and prompt/answer reveal.
@@ -41,7 +41,7 @@ The LAN mode is currently a two-player implementation. Device-to-device testing 
 ## Catalog
 Basra, Estimation, Tarneeb, Trix, Rummy, 400, 41, Dominoes, Tawla, Ludo, Dama, Chess, UNO, plus Egyptian party games.
 
-All 13 catalog games have local playable screens. Dominoes additionally has a first two-phone LAN mode; physical device-to-device validation is still required. Some rulesets need deeper validation/refinement (especially Estimation and Trix).
+All 13 catalog games have local playable screens. Estimation, Trix, Tawla and Ludo received substantial rule/UI upgrades. Dominoes additionally has a first two-phone LAN mode; physical device-to-device validation is still required. Some regional card-game scoring details and UI flows still need real-player validation.
 
 ## Build
 - Android Gradle Plugin 8.7.3
