@@ -113,11 +113,17 @@ fun TrixScreen(onBack: () -> Unit) {
                 TrixPhase.ROUND_OVER -> {
                     Text("انتهى العقد · النتائج", color = Color(0xFFFFD36E), fontSize = 17.sp)
                     Text("اختر العقد التالي من العقود التي لم تلعبها في هذه المملكة:", color = Color.LightGray, fontSize = 11.sp)
-                    TrixEngine.availableContracts(state).forEach { contract ->
+                    val choices = TrixEngine.availableContracts(state).ifEmpty { TrixContract.values().toList() }
+                    if (TrixEngine.availableContracts(state).isEmpty() && state.kingdomNumber == 4) {
+                        Button(onClick = { state = TrixEngine.nextRound(state, TrixContract.QUEENS) },
+                            modifier = Modifier.fillMaxWidth()) { Text("إنهاء اللعبة وعرض النتيجة النهائية") }
+                    } else choices.forEach { contract ->
                         Button(onClick = {
                             state = TrixEngine.nextRound(state, contract)
                             warning = ""
-                        }, modifier = Modifier.fillMaxWidth()) { Text(trixContractName(contract)) }
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (TrixEngine.availableContracts(state).isEmpty()) "المملكة التالية: ${trixContractName(contract)}" else trixContractName(contract))
+                        }
                     }
                 }
                 TrixPhase.GAME_OVER -> {
