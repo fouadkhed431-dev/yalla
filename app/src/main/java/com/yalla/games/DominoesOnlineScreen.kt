@@ -81,7 +81,7 @@ private fun clientDominoState(publicJson: JSONObject, privateHand: List<DominoTi
 }
 
 @Composable
-fun DominoesOnlineScreen(onBack: () -> Unit) {
+fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
@@ -258,7 +258,8 @@ fun DominoesOnlineScreen(onBack: () -> Unit) {
                         network?.joinRoom(host, roomPort)
                         status = "جاري الاتصال بالغرفة..."
                     }
-                )
+                
+                    allowJoin = roomMode != "CREATE",)
             }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF102B24), RoundedCornerShape(15.dp)).padding(14.dp),
@@ -266,19 +267,26 @@ fun DominoesOnlineScreen(onBack: () -> Unit) {
                     Text("إنشاء غرفة", color = OnlineIvory)
                     OutlinedTextField(value = roomName, onValueChange = { roomName = it.take(32) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("اسم الغرفة") })
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "JOIN") {
+Button(onClick = { withWifiPermission {
                         status = "جاري تشغيل الغرفة..."
                         network?.startHosting(roomName.ifBlank { "Yalla Dominoes" })
-                    } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
+                    } }, modifier = Modifier.fillMaxWidth())
+}
+ { Text("استضافة مباراة") }
                     Divider(color = Color.White.copy(alpha = .15f))
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "CREATE") {
+Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
                         network?.startDiscovery()
-                    } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A))) {
+                    } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A)))
+}
+ {
                         Text("البحث عن مباراة")
                     }
-                    rooms.forEach { room ->
+                    if (roomMode != "CREATE") {
+rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF1B3A30), RoundedCornerShape(10.dp)).padding(9.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -292,6 +300,8 @@ fun DominoesOnlineScreen(onBack: () -> Unit) {
                             }) { Text("انضمام") }
                         }
                     }
+}
+
                 }
             } else {
                 Text(status, color = OnlineGold, fontSize = 12.sp)
