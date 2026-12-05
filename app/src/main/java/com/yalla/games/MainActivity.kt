@@ -69,6 +69,7 @@ private fun YallaApp() {
     var showParty by remember { mutableStateOf(false) }
     var showRooms by remember { mutableStateOf(false) }
     var roomMode by remember { mutableStateOf("CREATE") }
+    var tutorialGame by remember { mutableStateOf<String?>(null) }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Night, surface = Panel, primary = Gold,
@@ -76,6 +77,7 @@ private fun YallaApp() {
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
             when {
+                tutorialGame != null -> GameTutorialScreen(game = tutorialGame!!, onBack = { tutorialGame = null; showRooms = true })
                 showLanding -> LandingScreen(
                     onCreateRoom = { roomMode = "CREATE"; showLanding = false; showRooms = true },
                     onJoinRoom = { roomMode = "JOIN"; showLanding = false; showRooms = true }
@@ -140,6 +142,7 @@ private fun YallaApp() {
                 showParty -> PartyGamesScreen(onBack = { showParty = false })
                 showRooms -> LocalRoomsScreen(
                     mode = roomMode,
+                    onTutorial = { key -> tutorialGame = key; showRooms = false },
                     onBack = { showRooms = false },
                     onGame = { key ->
                         showRooms = false
