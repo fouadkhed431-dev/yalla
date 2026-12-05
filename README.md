@@ -9,6 +9,8 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - **Basra:** two-player deal, matching-rank and sum captures, Jack sweep, Basra tracking and end-of-round scoring. The current screen is local pass-and-play.
 - **Dama:** interactive 8×8 draughts board, mandatory captures, promotion and win detection. This is a basic draughts ruleset; flying kings and multi-capture chains are not yet implemented.
 - **UNO:** standard 108-card deck, color/number/action matching, wild color choice, reverse/skip/draw effects, basic Wild Draw Four restriction and three automated opponents. This is a local single-device mode, not online multiplayer.
+- **Chess:** legal move validation, check/checkmate and stalemate, castling, en passant and automatic queen promotion. Local two-player pass-and-play; advanced draw rules (repetition/50-move/insufficient material) are not yet included.
+- **Ludo:** 2–4 players, base entry on six, exact home finish, safe squares, captures and extra turns. Local pass-and-play; the current UI is a functional move/turn interface rather than a finished illustrated Ludo board.
 
 ### Party games
 - Eight Egyptian party categories with team scoring and prompt/answer reveal.
@@ -22,7 +24,7 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 ## Catalog
 Basra, Estimation, Tarneeb, Trix, Rummy, 400, 41, Dominoes, Tawla, Ludo, UNO, Dama, Chess, plus Egyptian party games.
 
-Only the games listed as playable above have implemented game screens at this point; the remaining catalog entries are navigation/catalog entries awaiting their full rules engines and screens.
+The games listed above have playable local screens. Estimation, Tarneeb, Trix, Rummy, 400, 41 and Tawla still need their complete rules engines and game screens.
 
 ## Build
 - Android Gradle Plugin 8.7.3
