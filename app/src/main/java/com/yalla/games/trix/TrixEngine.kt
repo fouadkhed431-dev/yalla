@@ -121,7 +121,8 @@ object TrixEngine {
         }
         if (s.contract == TrixContract.DIAMONDS) scores[winner] -= trick.count { it.card.suit == TrixSuit.DIAMONDS } * 10
         if (s.contract == TrixContract.COLLECTIONS) scores[winner] -= 15
-        targets.forEach { target ->
+        targets.forEach { played ->
+            val target = played.card
             val base = if (s.contract == TrixContract.KING_OF_HEARTS) 75 else 25
             val declarer = s.doubledCards[target.id]
             if (declarer == null) {
