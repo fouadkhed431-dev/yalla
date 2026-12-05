@@ -86,7 +86,13 @@ private fun YallaApp() {
                 })
                 selectedGame?.name == "Chess" -> ChessScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "Ludo" -> LudoScreen(onBack = { selectedGame = null })
-                selectedGame?.name == "Tarneeb" -> TarneebScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "Tarneeb" -> TarneebScreen(
+                    onBack = { selectedGame = null },
+                    onOnline = { selectedGame = Game("Tarneeb Online", "طرنيب أونلاين", "Online", "4 players", "♠️", "Play across four phones") }
+                )
+                selectedGame?.name == "Tarneeb Online" -> TarneebOnlineScreen(onBack = {
+                    selectedGame = Game("Tarneeb", "طرنيب", "Cards", "4 players · 2 teams", "♠️", "Partnership trick-taking")
+                })
                 selectedGame?.name == "Rummy" -> RummyScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "Estimation" -> EstimationScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "41" -> FortyOneScreen(onBack = { selectedGame = null })
