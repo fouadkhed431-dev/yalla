@@ -52,4 +52,5 @@ object EstimationEngine {
         }
         return s.copy(hands=hands,trick=emptyList(),tricks=tricks,currentPlayer=winner,message="Player ${winner+1} won the trick")
     }
+    fun nextRound(s:EstState):EstState { require(s.phase==EstPhase.ROUND_OVER); return newGame().copy(scores=s.scores) }
 }
