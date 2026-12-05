@@ -8,11 +8,15 @@ import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -325,10 +329,11 @@ rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                             displayState.chain.forEach { tile ->
-                                Surface(color = OnlineIvory, shape = RoundedCornerShape(5.dp)) {
-                                    Text("${tile.first} | ${tile.second}", color = Color(0xFF202824),
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp), fontSize = 13.sp)
-                                }
+                                OnlineDominoTile(
+                                    tile = tile,
+                                    vertical = tile.first == tile.second,
+                                    compact = true
+                                )
                             }
                             if (displayState.chain.isEmpty()) Text("ابدأ السلسلة بوضع أي قطعة", color = Color.LightGray)
                         }
@@ -339,11 +344,14 @@ rooms.forEach { room ->
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         ownHand.forEach { tile ->
                             val active = tile.id == selectedTileId
-                            Surface(color = if (active) OnlineGold else OnlineIvory, shape = RoundedCornerShape(7.dp),
-                                modifier = Modifier.clickable(enabled = isMyTurn, onClick = { selectedTileId = tile.id })) {
-                                Text("${tile.first} | ${tile.second}", color = Color(0xFF202824),
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 13.dp), fontSize = 14.sp)
-                            }
+                            OnlineDominoTile(
+                                tile = tile,
+                                vertical = tile.first == tile.second,
+                                compact = false,
+                                selected = active,
+                                enabled = isMyTurn,
+                                onClick = { selectedTileId = tile.id }
+                            )
                         }
                     }
                     if (isMyTurn && !displayState.finished) {
@@ -385,5 +393,67 @@ rooms.forEach { room ->
             }
             Text(status, color = Color.LightGray, fontSize = 10.sp)
         }
+    }
+}
+
+
+@Composable
+private fun OnlineDominoTile(
+    tile: DominoTile,
+    vertical: Boolean,
+    compact: Boolean,
+    selected: Boolean = false,
+    enabled: Boolean = false,
+    onClick: () -> Unit = {}
+) {
+    val width = if (vertical) { if (compact) 34.dp else 43.dp } else { if (compact) 48.dp else 58.dp }
+    val height = if (vertical) { if (compact) 50.dp else 64.dp } else { if (compact) 25.dp else 35.dp }
+    val shape = RoundedCornerShape(6.dp)
+    Column(
+        Modifier.width(width).height(height)
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .shadow(if (selected) 7.dp else 2.dp, shape)
+            .background(if (selected) Color(0xFFFFE4A8) else OnlineIvory, shape)
+            .border(if (selected) 2.dp else 1.dp, if (selected) OnlineGold else Color(0xFFBDB39F), shape)
+            .padding(if (vertical) 3.dp else 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        if (vertical) {
+            OnlinePipHalf(tile.first, Modifier.weight(1f).fillMaxWidth())
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF9A907F)))
+            OnlinePipHalf(tile.second, Modifier.weight(1f).fillMaxWidth())
+        } else {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                OnlinePipHalf(tile.first, Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 2.dp).background(Color(0xFF9A907F)))
+                OnlinePipHalf(tile.second, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnlinePipHalf(value: Int, modifier: Modifier = Modifier) {
+    Canvas(modifier.padding(2.dp)) {
+        val w = size.width
+        val h = size.height
+        val r = size.minDimension * .105f
+        val left = w * .23f
+        val centerX = w * .5f
+        val right = w * .77f
+        val top = h * .22f
+        val centerY = h * .5f
+        val bottom = h * .78f
+        val points = when (value) {
+            0 -> emptyList()
+            1 -> listOf(Offset(centerX, centerY))
+            2 -> listOf(Offset(left, top), Offset(right, bottom))
+            3 -> listOf(Offset(left, top), Offset(centerX, centerY), Offset(right, bottom))
+            4 -> listOf(Offset(left, top), Offset(right, top), Offset(left, bottom), Offset(right, bottom))
+            5 -> listOf(Offset(left, top), Offset(right, top), Offset(centerX, centerY), Offset(left, bottom), Offset(right, bottom))
+            else -> listOf(Offset(left, top), Offset(right, top), Offset(left, centerY), Offset(right, centerY), Offset(left, bottom), Offset(right, bottom))
+        }
+        points.forEach { drawCircle(Color(0xFF1C2823), r, it) }
     }
 }
