@@ -124,7 +124,7 @@ object EstimationEngine {
             scores[p] += delta
             "P${p + 1}: ${if (bid == -1) "Dash" else bid} / ${actual} tricks · ${if (delta >= 0) "+" else ""}$delta"
         }
-        val nextMultiplier = when (nextStreak) { 1 -> 2; 2 -> 4; else -> 1 }
+        val nextMultiplier = when (nextStreak) { 0 -> 1; 1 -> 2; else -> 4 }
         return s.copy(hands = hands, trick = trick, tricks = tricks, scores = scores,
             phase = EstPhase.ROUND_OVER, noSuccessStreak = nextStreak,
             multiplier = nextMultiplier, roundResults = results,
