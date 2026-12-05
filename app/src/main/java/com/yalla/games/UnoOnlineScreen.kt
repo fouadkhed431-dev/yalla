@@ -99,7 +99,7 @@ private fun buildUnoClientState(pub: JSONObject, hand: List<UnoCard>, seat: Int,
 }
 
 @Composable
-fun UnoOnlineScreen(onBack: () -> Unit) {
+fun UnoOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
@@ -315,7 +315,8 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                         network?.joinRoom(host, roomPort)
                         status = "جاري الاتصال بالغرفة..."
                     }
-                )
+                
+                    allowJoin = roomMode != "CREATE",)
             }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(15.dp)).padding(13.dp),
@@ -329,18 +330,25 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                             FilterChip(selected = playerCount == n, onClick = { playerCount = n }, label = { Text("$n") })
                         }
                     }
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "JOIN") {
+Button(onClick = { withWifiPermission {
                         status = "جاري تشغيل الغرفة..."
                         val serviceName = roomName.ifBlank { "Yalla UNO" }
                         network?.startHosting("$serviceName · $playerCount")
-                    } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة") }
+                    } }, modifier = Modifier.fillMaxWidth())
+}
+ { Text("استضافة") }
                     Divider(color = Color.White.copy(alpha = .15f))
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "CREATE") {
+Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
                         network?.startDiscovery()
-                    } }, modifier = Modifier.fillMaxWidth()) { Text("البحث عن غرف") }
-                    rooms.forEach { room ->
+                    } }, modifier = Modifier.fillMaxWidth())
+}
+ { Text("البحث عن غرف") }
+                    if (roomMode != "CREATE") {
+rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF253246), RoundedCornerShape(9.dp)).padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -354,6 +362,8 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                             }) { Text("انضمام") }
                         }
                     }
+}
+
                 }
             } else {
                 Text(status, color = Color(0xFFFFD36E), fontSize = 12.sp)
