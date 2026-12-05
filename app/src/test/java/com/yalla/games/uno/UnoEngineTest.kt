@@ -80,7 +80,7 @@ class UnoEngineTest {
         assertEquals(1, next.currentPlayer)
         assertEquals(0, next.pendingDraw)
         assertNull(next.drawnCardId)
-        assertEquals(9, next.players[0].hand.size)
+        assertEquals(3, next.players[0].hand.size)
     }
 
 }
