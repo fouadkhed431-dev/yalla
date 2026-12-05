@@ -56,7 +56,19 @@ private val games = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleRoomInvite(intent)
         setContent { YallaApp() }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleRoomInvite(intent)
+    }
+
+    private fun handleRoomInvite(intent: android.content.Intent?) {
+        val uri = intent?.data ?: return
+        YallaPendingRoomInvite.accept(YallaRoomInvite.decode(uri.toString()))
     }
 }
 
@@ -70,6 +82,37 @@ private fun YallaApp() {
     var showRooms by remember { mutableStateOf(false) }
     var roomMode by remember { mutableStateOf("CREATE") }
     var tutorialGame by remember { mutableStateOf<String?>(null) }
+    val incomingInvite = YallaPendingRoomInvite.invite
+
+    LaunchedEffect(incomingInvite) {
+        if (incomingInvite != null) {
+            val base = incomingInvite.game.removeSuffix(" Online")
+            val gameInfo = when (base.lowercase()) {
+                "dominoes" -> Game("Dominoes Online", "دومينو أونلاين", "Online", "2 players", "🁣", "Play across two phones")
+                "basra" -> Game("Basra Online", "بصرة أونلاين", "Online", "2–4 players", "🂡", "Play across phones")
+                "dama" -> Game("Dama Online", "دامة أونلاين", "Online", "2 players", "⚫", "Play across two phones")
+                "uno" -> Game("UNO Online", "أونو أونلاين", "Online", "2–4 players", "🟨", "Play UNO across phones")
+                "chess" -> Game("Chess Online", "شطرنج أونلاين", "Online", "2 players", "♟️", "Play across two phones")
+                "ludo" -> Game("Ludo Online", "لودو أونلاين", "Online", "2–4 players", "🔴", "Play across phones")
+                "tarneeb" -> Game("Tarneeb Online", "طرنيب أونلاين", "Online", "4 players", "♠️", "Play across four phones")
+                "rummy" -> Game("Rummy Online", "رامي أونلاين", "Online", "2–4 players", "♦️", "Play across phones")
+                "estimation" -> Game("Estimation Online", "استيميشن أونلاين", "Online", "4 players", "🎴", "Play across four phones")
+                "41" -> Game("41 Online", "41 أونلاين", "Online", "4 players", "♠️", "Play across four phones")
+                "400" -> Game("400 Online", "أربعمية أونلاين", "Online", "4 players", "♥️", "Play across four phones")
+                "trix" -> Game("Trix Online", "تريكس أونلاين", "Online", "4 players", "🃏", "Play across four phones")
+                "tawla" -> Game("Tawla Online", "طاولة أونلاين", "Online", "2 players", "🎲", "Play across two phones")
+                else -> null
+            }
+            if (gameInfo != null) {
+                selectedGame = gameInfo
+                roomMode = "JOIN"
+                showLanding = false
+                showRooms = false
+            } else {
+                YallaPendingRoomInvite.consume()
+            }
+        }
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Night, surface = Panel, primary = Gold,
