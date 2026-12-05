@@ -95,4 +95,51 @@ class BasraEngineTest {
         assertFalse(next.finished)
     }
 
+
+    @Test fun sumCaptureTakesAValidCombination() {
+        val played = PlayingCard(7, Suit.SPADES)
+        val two = PlayingCard(2, Suit.CLUBS)
+        val five = PlayingCard(5, Suit.HEARTS)
+        val unrelated = PlayingCard(9, Suit.DIAMONDS)
+        val state = BasraEngine.newGame(seed = 21).copy(
+            players = listOf(BasraPlayer("A", listOf(played)), BasraPlayer("B", emptyList())),
+            table = listOf(two, five, unrelated)
+        )
+
+        val result = BasraEngine.play(state, played)
+
+        assertEquals(listOf(two, five), result.captured)
+        assertEquals(listOf(unrelated), result.state.table)
+        assertFalse(result.basra)
+    }
+
+    @Test fun aNonCapturingCardStaysOnTheTable() {
+        val played = PlayingCard(4, Suit.SPADES)
+        val tableCard = PlayingCard(9, Suit.HEARTS)
+        val state = BasraEngine.newGame(seed = 22).copy(
+            players = listOf(BasraPlayer("A", listOf(played)), BasraPlayer("B", emptyList())),
+            table = listOf(tableCard)
+        )
+
+        val result = BasraEngine.play(state, played)
+
+        assertTrue(result.captured.isEmpty())
+        assertEquals(listOf(tableCard, played), result.state.table)
+        assertNull(result.state.lastCapturer)
+    }
+
+    @Test fun jackSweepDoesNotCountAsBasra() {
+        val jack = PlayingCard(11, Suit.CLUBS)
+        val state = BasraEngine.newGame(seed = 23).copy(
+            players = listOf(BasraPlayer("A", listOf(jack)), BasraPlayer("B", emptyList())),
+            table = listOf(PlayingCard(3, Suit.HEARTS), PlayingCard(8, Suit.DIAMONDS))
+        )
+
+        val result = BasraEngine.play(state, jack)
+
+        assertTrue(result.state.table.isEmpty())
+        assertFalse(result.basra)
+        assertEquals(0, result.state.basras[0])
+    }
+
 }
