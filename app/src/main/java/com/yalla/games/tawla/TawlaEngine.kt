@@ -94,11 +94,11 @@ object TawlaEngine {
         if (white) {
             if (s.whiteBar > 0 || s.points.take(18).any { it > 0 }) return false
             val distance = 24 - from
-            return die == distance || (die > distance && (18 until from).none { s.points[it] > 0 })
+            return die == distance || (die > distance && (from + 1..23).none { s.points[it] > 0 })
         } else {
             if (s.blackBar > 0 || s.points.drop(6).any { it < 0 }) return false
             val distance = from + 1
-            return die == distance || (die > distance && (from + 1..5).none { s.points[it] < 0 })
+            return die == distance || (die > distance && (0 until from).none { s.points[it] < 0 })
         }
     }
 
