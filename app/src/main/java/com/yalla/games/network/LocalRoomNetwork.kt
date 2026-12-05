@@ -167,7 +167,7 @@ class LocalRoomNetwork(
                 writePacket(clientWriter!!, localPlayerId, "join", JSONObject().put("playerId", localPlayerId).toString())
                 readLoop(socket, localPlayerId, false)
             } catch (e: Exception) {
-                if (!closed.get()) listener.onError("تعذر الانضمام للغرفة: ${e.message ?: "connection failed"}")
+                if (!closed.get() && !intentionalClientDisconnect) listener.onError("تعذر الانضمام للغرفة: ${e.message ?: "connection failed"}")
             }
         }
     }
