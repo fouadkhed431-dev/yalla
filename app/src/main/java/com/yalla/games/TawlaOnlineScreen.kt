@@ -54,6 +54,7 @@ private fun tawlaStateFromJson(json: JSONObject): TawlaState {
 @Composable
 fun TawlaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
+    val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
     var roomName by remember { mutableStateOf("Yalla Tawla") }
@@ -63,8 +64,12 @@ fun TawlaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var hostClientId by remember { mutableStateOf<String?>(null) }
-    var remotePlayerStableId by remember { mutableStateOf<String?>(null) }
-    var hostState by remember { mutableStateOf<TawlaState?>(null) }
+    var remotePlayerStableId by remember { mutableStateOf(savedMatches.getString("tawla_remote_player", null)) }
+    var hostState by remember {
+        mutableStateOf(runCatching {
+            savedMatches.getString("tawla_state", null)?.let { tawlaStateFromJson(JSONObject(it)) }
+        }.getOrNull())
+    }
     var remoteState by remember { mutableStateOf<TawlaState?>(null) }
     var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val wifiPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES
@@ -79,7 +84,12 @@ fun TawlaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
         else { pendingPermissionAction = action; permissionLauncher.launch(wifiPermission) }
     }
     fun publish() {
-        hostState?.let { network?.broadcast("tawla_state", tawlaStateJson(it)) }
+        hostState?.let {
+            val snapshot = tawlaStateJson(it)
+            savedMatches.edit().putString("tawla_state", snapshot)
+                .putString("tawla_remote_player", remotePlayerStableId).apply()
+            network?.broadcast("tawla_state", snapshot)
+        }
     }
     fun applyAction(player: Int, action: JSONObject) {
         val state = hostState ?: return
