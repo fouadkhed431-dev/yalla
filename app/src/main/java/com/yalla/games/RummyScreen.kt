@@ -48,7 +48,7 @@ fun RummyScreen(onBack:()->Unit){
                 Column(horizontalAlignment=Alignment.CenterHorizontally){
                     Text("أوراق اللاعبين",color=Color.White)
                     state.hands.forEachIndexed{idx,h->Text("لاعب ${idx+1}: ${h.size} ورقة",color=if(idx==state.currentPlayer)Color(0xFFFFD36E)else Color.LightGray)}
-                    if(state.winner!=null)Text("الفائز: لاعب ${state.winner+1}",color=Color.White,fontSize=23.sp)
+                    state.winner?.let { winnerIndex -> Text("الفائز: لاعب ${winnerIndex+1}",color=Color.White,fontSize=23.sp) }
                 }
             }
             Text("يد اللاعب الحالي",color=Color.White)
