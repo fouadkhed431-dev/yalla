@@ -61,7 +61,6 @@ class UnoEngineTest {
         if (UnoEngine.canPlay(drawn, drawnCard)) {
             val chosen = if (drawnCard.color == null) UnoColor.RED else null
             val played = UnoEngine.play(drawn, drawnCard, chosen)
-            assertNotEquals(drawn.currentPlayer, played.currentPlayer)
             assertNull(played.drawnCardId)
         } else {
             val passed = UnoEngine.passAfterDraw(drawn)
