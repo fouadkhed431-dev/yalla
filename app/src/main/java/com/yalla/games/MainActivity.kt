@@ -68,6 +68,7 @@ private fun YallaApp() {
     var selectedGame by remember { mutableStateOf<Game?>(null) }
     var showParty by remember { mutableStateOf(false) }
     var showRooms by remember { mutableStateOf(false) }
+    var roomMode by remember { mutableStateOf("CREATE") }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Night, surface = Panel, primary = Gold,
@@ -76,8 +77,8 @@ private fun YallaApp() {
         Surface(Modifier.fillMaxSize(), color = Night) {
             when {
                 showLanding -> LandingScreen(
-                    onCreateRoom = { showLanding = false; showRooms = true },
-                    onJoinRoom = { showLanding = false; showRooms = true }
+                    onCreateRoom = { roomMode = "CREATE"; showLanding = false; showRooms = true },
+                    onJoinRoom = { roomMode = "JOIN"; showLanding = false; showRooms = true }
                 )
                 selectedGame?.name == "Dominoes" -> DominoesScreen(onBack = { selectedGame = null }, onOnline = { selectedGame = Game("Dominoes Online", "دومينو أونلاين", "Online", "2 players", "🁣", "Play across two phones") })
                 selectedGame?.name == "Dominoes Online" -> DominoesOnlineScreen(onBack = { selectedGame = Game("Dominoes", "دومينو", "Board & Tiles", "2–4 players", "🁣", "Classic tile matching") })
@@ -138,6 +139,7 @@ private fun YallaApp() {
                 selectedGame != null -> GameDetails(selectedGame!!, onBack = { selectedGame = null })
                 showParty -> PartyGamesScreen(onBack = { showParty = false })
                 showRooms -> LocalRoomsScreen(
+                    mode = roomMode,
                     onBack = { showRooms = false },
                     onGame = { key ->
                         showRooms = false
