@@ -5,7 +5,7 @@ import kotlin.random.Random
 enum class TrixSuit { CLUBS, DIAMONDS, HEARTS, SPADES }
 data class TrixCard(val suit: TrixSuit, val rank: Int, val id: Int)
 enum class TrixContract { KING_OF_HEARTS, QUEENS, DIAMONDS, COLLECTIONS, TRIX }
-enum class TrixPhase { PLAYING, ROUND_OVER, GAME_OVER }
+enum class TrixPhase { DECLARATIONS, PLAYING, ROUND_OVER, GAME_OVER }
 data class TrixPlayed(val player: Int, val card: TrixCard)
 
 data class TrixState(
@@ -22,7 +22,9 @@ data class TrixState(
     val kingdomOwner: Int = 0,
     val kingdomNumber: Int = 1,
     val playedContracts: Set<TrixContract> = setOf(contract),
-    val doubledCards: Map<Int, Int> = emptyMap()
+    val doubledCards: Map<Int, Int> = emptyMap(),
+    val declarationsDone: Set<Int> = emptySet(),
+    val openingPlayer: Int = 0
 )
 
 object TrixEngine {
@@ -37,15 +39,17 @@ object TrixEngine {
         }.let { if (seed == null) it.shuffled() else it.shuffled(Random(seed)) }
         val hands = List(4) { p -> deck.drop(p * 13).take(13) }
         val owner = hands.indexOfFirst { hand -> hand.any { it.suit == TrixSuit.CLUBS && it.rank == 7 } }.coerceAtLeast(0)
-        return TrixState(hands = hands, contract = contract, scores = scores, kingdomOwner = owner)
+        return TrixState(hands = hands, contract = contract, scores = scores, kingdomOwner = owner,
+            currentPlayer = owner, openingPlayer = owner, phase = TrixPhase.DECLARATIONS,
+            message = "Player ${owner + 1} starts declarations")
     }
 
     fun availableContracts(s: TrixState): List<TrixContract> =
         TrixContract.values().filterNot { it in s.playedContracts }
 
     fun declareDouble(s: TrixState, player: Int, cardId: Int): TrixState {
-        require(s.phase == TrixPhase.PLAYING && s.tricksWon.sum() == 0 && s.trick.isEmpty()) {
-            "Doubles must be declared before the first card is played"
+        require(s.phase == TrixPhase.DECLARATIONS && player == s.currentPlayer) {
+            "Only the player whose declaration turn it is can double a card"
         }
         require(s.contract == TrixContract.KING_OF_HEARTS || s.contract == TrixContract.QUEENS) {
             "Doubles are available only in King and Queens contracts"
@@ -57,6 +61,16 @@ object TrixEngine {
         require(cardId !in s.doubledCards) { "This card is already doubled" }
         return s.copy(doubledCards = s.doubledCards + (cardId to player),
             message = "Player ${player + 1} doubled ${card.rank} ${card.suit}")
+    }
+
+    fun finishDeclarations(s: TrixState, player: Int): TrixState {
+        require(s.phase == TrixPhase.DECLARATIONS && player == s.currentPlayer)
+        val done = s.declarationsDone + player
+        if (done.size == 4) return s.copy(declarationsDone = done, phase = TrixPhase.PLAYING,
+            currentPlayer = s.openingPlayer, message = "Declarations complete · Player ${s.openingPlayer + 1} leads")
+        val next = (player + 1) % 4
+        return s.copy(declarationsDone = done, currentPlayer = next,
+            message = "Player ${next + 1}, declare doubles or continue")
     }
 
     fun legalCards(s: TrixState): List<TrixCard> {
