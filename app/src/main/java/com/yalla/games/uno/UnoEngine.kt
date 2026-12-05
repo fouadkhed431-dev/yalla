@@ -77,9 +77,9 @@ object UnoEngine {
             players = players,
             drawPile = pile.drop(actual),
             discardPile = discard,
-            currentPlayer = if (penaltyDraw) step(state.currentPlayer, state.direction, players.size, 1) else state.currentPlayer,
+            currentPlayer = if (penaltyDraw || cards.isEmpty()) step(state.currentPlayer, state.direction, players.size, 1) else state.currentPlayer,
             pendingDraw = 0,
-            drawnCardId = if (penaltyDraw) null else cards.firstOrNull()?.id
+            drawnCardId = if (penaltyDraw || cards.isEmpty()) null else cards.firstOrNull()?.id
         )
     }
 
