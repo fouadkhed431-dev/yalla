@@ -282,15 +282,13 @@ fun TrixOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     OutlinedTextField(value = roomName, onValueChange = { roomName = it.take(32) }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("اسم الغرفة") })
                     if (roomMode != "JOIN") {
-Button(onClick = { withWifiPermission { status = "جاري تشغيل الغرفة..."; network?.startHosting(roomName.ifBlank { "Yalla Trix" }) } }, modifier = Modifier.fillMaxWidth())
+Button(onClick = { withWifiPermission { status = "جاري تشغيل الغرفة..."; network?.startHosting(roomName.ifBlank { "Yalla Trix" }) } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
 }
- { Text("استضافة مباراة") }
                     Divider(color = Color.White.copy(alpha = .15f))
                     if (roomMode != "CREATE") {
 Button(onClick = { withWifiPermission { rooms = emptyList(); status = "جاري البحث عن الغرف..."; network?.startDiscovery() } },
-                        modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A)))
+                        modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A))) { Text("البحث عن مباراة") }
 }
- { Text("البحث عن مباراة") }
                     if (roomMode != "CREATE") {
 rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF173F35), RoundedCornerShape(10.dp)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
