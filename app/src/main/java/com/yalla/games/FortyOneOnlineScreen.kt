@@ -89,7 +89,7 @@ private fun fortyLanClientState(pub: JSONObject, privateHand: List<FortyOneCard>
 }
 
 @Composable
-fun FortyOneOnlineScreen(onBack: () -> Unit) {
+fun FortyOneOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
@@ -234,22 +234,32 @@ fun FortyOneOnlineScreen(onBack: () -> Unit) {
                         network?.joinRoom(host, roomPort)
                         status = "جاري الاتصال بالغرفة..."
                     }
-                )
+                
+                    allowJoin = roomMode != "CREATE",)
             }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(15.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     OutlinedTextField(value = roomName, onValueChange = { roomName = it.take(32) }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("اسم الغرفة") })
-                    Button(onClick = { withWifiPermission { status = "جاري تشغيل الغرفة..."; network?.startHosting(roomName.ifBlank { "Yalla 41" }) } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
+                    if (roomMode != "JOIN") {
+Button(onClick = { withWifiPermission { status = "جاري تشغيل الغرفة..."; network?.startHosting(roomName.ifBlank { "Yalla 41" }) } }, modifier = Modifier.fillMaxWidth())
+}
+ { Text("استضافة مباراة") }
                     Divider(color = Color.White.copy(alpha = .15f))
-                    Button(onClick = { withWifiPermission { rooms = emptyList(); status = "جاري البحث عن الغرف..."; network?.startDiscovery() } },
-                        modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A))) { Text("البحث عن مباراة") }
-                    rooms.forEach { room ->
+                    if (roomMode != "CREATE") {
+Button(onClick = { withWifiPermission { rooms = emptyList(); status = "جاري البحث عن الغرف..."; network?.startDiscovery() } },
+                        modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A)))
+}
+ { Text("البحث عن مباراة") }
+                    if (roomMode != "CREATE") {
+rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF173F35), RoundedCornerShape(10.dp)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) { Text(room.first, color = FortyLanIvory); Text(room.second, color = Color.LightGray, fontSize = 10.sp) }
                             TextButton(onClick = { network?.stopDiscovery(); network?.joinRoom(room.second, room.third); status = "جاري الاتصال..." }) { Text("انضمام") }
                         }
                     }
+}
+
                 }
             } else if (displayState == null) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
