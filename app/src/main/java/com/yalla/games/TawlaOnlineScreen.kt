@@ -140,6 +140,7 @@ fun TawlaOnlineScreen(onBack: () -> Unit) {
                             status = remoteState?.message ?: "المباراة جارية"
                         }
                         "tawla_error" -> status = payload
+                        "tawla_wait" -> { remoteState = null; status = payload }
                         "room_full" -> {
                             status = payload
                             connected = false
