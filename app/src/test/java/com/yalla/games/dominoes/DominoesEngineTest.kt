@@ -42,4 +42,43 @@ class DominoesEngineTest {
         assertEquals(28, ids.size)
         assertEquals(28, ids.toSet().size)
     }
+    @Test fun drawingKeepsTheTurnUntilPlayableTileIsFound() {
+        val state = DominoState(
+            hands = listOf(listOf(DominoTile(1, 1, 1)), listOf(DominoTile(2, 2, 2))),
+            boneyard = listOf(DominoTile(3, 3, 3)),
+            chain = listOf(DominoTile(0, 0, 0)),
+            currentPlayer = 0
+        )
+        val drawn = DominoesEngine.draw(state, 0)
+        assertEquals(0, drawn.currentPlayer)
+        assertEquals(2, drawn.hands[0].size)
+        assertTrue(drawn.boneyard.isEmpty())
+    }
+
+    @Test fun blockedRoundAwardsPointsToPlayerWithFewestPips() {
+        val state = DominoState(
+            hands = listOf(listOf(DominoTile(1, 1, 1)), listOf(DominoTile(2, 2, 2))),
+            boneyard = emptyList(),
+            chain = listOf(DominoTile(0, 0, 0)),
+            currentPlayer = 0
+        )
+        val firstPass = DominoesEngine.pass(state, 0)
+        val finished = DominoesEngine.pass(firstPass, 1)
+        assertTrue(finished.finished)
+        assertEquals(0, finished.winner)
+        assertEquals(4, finished.roundPoints)
+    }
+
+    @Test fun leftPlacementPreservesMatchingEndOrientation() {
+        val tile = DominoTile(9, 4, 2)
+        val state = DominoState(
+            hands = listOf(listOf(tile), emptyList()),
+            boneyard = emptyList(),
+            chain = listOf(DominoTile(0, 2, 5)),
+            currentPlayer = 0
+        )
+        val next = DominoesEngine.play(state, 0, tile.id, EndSide.LEFT)
+        assertEquals(tile, next.chain.first())
+    }
+
 }
