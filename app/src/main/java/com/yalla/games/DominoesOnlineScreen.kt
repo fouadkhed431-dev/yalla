@@ -96,6 +96,7 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var hostClientId by remember { mutableStateOf<String?>(null) }
+    var remotePlayerStableId by remember { mutableStateOf<String?>(null) }
     var hostState by remember { mutableStateOf<DominoState?>(null) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<DominoTile>?>(null) }
@@ -165,14 +166,21 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                 mainHandler.post {
                     when (type) {
                         "join" -> if (isHost) {
-                            if (hostClientId == null) {
+                            val returningPlayerId = runCatching { JSONObject(payload).optString("playerId") }.getOrDefault("")
+                            val isReturningPlayer = remotePlayerStableId != null &&
+                                returningPlayerId.isNotBlank() && returningPlayerId == remotePlayerStableId
+                            if (hostClientId == null && (hostState == null || isReturningPlayer)) {
+                                val isResume = hostState != null && isReturningPlayer
                                 hostClientId = senderId
-                                hostState = DominoesEngine.newGame(2)
+                                if (!isResume) {
+                                    remotePlayerStableId = returningPlayerId.takeIf { it.isNotBlank() }
+                                    hostState = DominoesEngine.newGame(2)
+                                }
                                 network?.sendToClient(senderId, "domino_seat", "1")
                                 publishHostState()
-                                status = "انضم لاعب. بدأت المباراة."
+                                status = if (isResume) "عاد اللاعب إلى مقعده واستُعيدت المباراة." else "انضم لاعب. بدأت المباراة."
                             } else {
-                                network?.sendToClient(senderId, "room_full", "الغرفة مكتملة")
+                                network?.sendToClient(senderId, "room_full", "الغرفة مكتملة أو أن الدعوة تخص لاعبًا آخر")
                             }
                         }
                         "domino_action" -> if (isHost && senderId == hostClientId) applyHostAction(1, JSONObject(payload))
@@ -202,8 +210,8 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                 mainHandler.post {
                     if (isHost && hostClientId == clientId) {
                         hostClientId = null
-                        hostState = null
-                        status = "انقطع اتصال اللاعب الآخر. انتظر لاعبًا جديدًا."
+                        // Keep the authoritative board and remote player identity for a reconnect.
+                        status = "انقطع اتصال اللاعب الآخر. احتفظنا بالمباراة؛ يمكنه العودة بنفس الدعوة."
                     }
                 }
             }
