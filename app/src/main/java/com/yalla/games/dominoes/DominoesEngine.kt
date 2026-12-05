@@ -37,7 +37,18 @@ object DominoesEngine {
             tiles.drop(player * 7).take(7)
         }
         val boneyard = tiles.drop(playerCount * 7)
-        return DominoState(hands = hands, boneyard = boneyard)
+        val highestDouble = hands.mapIndexedNotNull { player, hand ->
+            hand.filter { it.first == it.second }.maxByOrNull { it.first }?.let { player to it.first }
+        }.maxByOrNull { it.second }
+        val starter = highestDouble?.first ?: hands.mapIndexed { player, hand ->
+            player to hand.maxOf { it.pips }
+        }.maxByOrNull { it.second }!!.first
+        return DominoState(
+            hands = hands,
+            boneyard = boneyard,
+            currentPlayer = starter,
+            message = "Player ${starter + 1} starts"
+        )
     }
 
     fun legalSides(state: DominoState, tile: DominoTile): Set<EndSide> {
