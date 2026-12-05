@@ -24,6 +24,7 @@ private data class OnlineGameEntry(
 )
 
 private val onlineGames = listOf(
+    OnlineGameEntry("41 Online", "41", "41 LAN", "4 هواتف · فريقان", "♠️", "مزايدة وحكم متغير ولعب شراكة مع مزامنة النقاط"),
     OnlineGameEntry("400 Online", "أربعمية", "400 LAN", "4 هواتف · فريقان", "♥️", "مزايدة ولعب وحساب نقاط موحد عبر المضيف"),
     OnlineGameEntry("Tawla Online", "طاولة", "Tawla LAN", "هاتفان · لاعبان", "🎲", "لوحة مشتركة ونرد وحركات قانونية يتحقق منها المضيف"),
     OnlineGameEntry("Rummy Online", "رامي", "Rummy LAN", "2–4 هواتف", "♦️", "سحب ورمي وإعلان مع أوراق خاصة لكل لاعب"),
