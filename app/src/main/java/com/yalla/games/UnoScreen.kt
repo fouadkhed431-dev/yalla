@@ -52,7 +52,7 @@ fun UnoScreen(onBack: () -> Unit) {
                     Text("الكارت الأخير", color = Color.White)
                     state.discardPile.lastOrNull()?.let { UnoCardFace(it, Modifier.width(95.dp).height(135.dp)) }
                     if (state.pendingDraw > 0) Text("اسحب " + state.pendingDraw + " كارت", color = Color(0xFFFFD36E))
-                    if (state.winner != null) Text("الفائز: " + state.players[state.winner].name, color = Color.White, fontSize = 22.sp)
+                    state.winner?.let { winnerIndex -> Text("الفائز: " + state.players[winnerIndex].name, color = Color.White, fontSize = 22.sp) }
                 }
             }
             Text("أوراق اللاعبين", color = Color.White, fontWeight = FontWeight.Bold)
