@@ -3,6 +3,7 @@ package com.yalla.games.network
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.BufferedWriter
@@ -54,6 +55,7 @@ class LocalRoomNetwork(
     @Volatile private var discoveryStarted = false
     private var registrationListener: NsdManager.RegistrationListener? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
+    private var multicastLock: WifiManager.MulticastLock? = null
     private val localPlayerId = UUID.randomUUID().toString()
 
     fun startHosting(roomName: String = "Yalla Room") {
@@ -100,6 +102,15 @@ class LocalRoomNetwork(
     fun startDiscovery() {
         check(!closed.get()) { "Room network is closed" }
         if (discoveryStarted) return
+        try {
+            val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            multicastLock = wifi.createMulticastLock("yalla-nsd").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        } catch (_: Exception) {
+            multicastLock = null
+        }
         val discovery = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) { discoveryStarted = true }
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
@@ -267,6 +278,8 @@ class LocalRoomNetwork(
         }
         discoveryListener = null
         discoveryStarted = false
+        try { multicastLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
+        multicastLock = null
     }
 
     override fun close() {
