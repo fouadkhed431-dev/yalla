@@ -10,6 +10,9 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - **Dama:** interactive 8×8 draughts board, mandatory captures, promotion and win detection. This is a basic draughts ruleset; flying kings and multi-capture chains are not yet implemented.
 - **UNO:** standard 108-card deck, color/number/action matching, wild color choice, reverse/skip/draw effects, basic Wild Draw Four restriction and three automated opponents. This is a local single-device mode, not online multiplayer.
 - **Chess:** legal move validation, check/checkmate and stalemate, castling, en passant and automatic queen promotion. Local two-player pass-and-play; advanced draw rules (repetition/50-move/insufficient material) are not yet included.
+- **Tarneeb:** 4-player bidding, trump selection, follow-suit enforcement, trick winner and contract scoring to 31. Local hot-seat play.
+- **Rummy:** 2–4 players, two-deck deal with jokers, draw/discard turns, Ace-high/low sequences, sets and declaration validation. Local hot-seat play.
+- **Estimation:** 4-player trick-taking, estimates from 0–13, follow-suit rules and exact-bid scoring. Local hot-seat play.
 - **Ludo:** 2–4 players, base entry on six, exact home finish, safe squares, captures and extra turns. Local pass-and-play; the current UI is a functional move/turn interface rather than a finished illustrated Ludo board.
 
 ### Party games
@@ -22,9 +25,9 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - **Important:** the transport and lobby are not yet integrated with each game's authoritative state. Cross-phone multiplayer, private card hands, reconnect recovery and host migration are not complete.
 
 ## Catalog
-Basra, Estimation, Tarneeb, Trix, Rummy, 400, 41, Dominoes, Tawla, Ludo, UNO, Dama, Chess, plus Egyptian party games.
+Basra, Trix, 400, 41, Tawla, Dominoes, Ludo, UNO, Dama, Chess, Basra, Tarneeb, Rummy, Estimation, plus Egyptian party games.
 
-The games listed above have playable local screens. Estimation, Tarneeb, Trix, Rummy, 400, 41 and Tawla still need their complete rules engines and game screens.
+The remaining catalog entries still awaiting full game engines and screens are Trix, 400, 41 and Tawla. All implemented games currently run locally on one device; cross-phone multiplayer integration is still in progress.
 
 ## Build
 - Android Gradle Plugin 8.7.3
