@@ -4,22 +4,36 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BasraEngineTest {
-    @Test fun dealsFourCardsAndFourOnTable() {
+    @Test fun dealsFourCardsAndFourOnTableForTwoPlayers() {
         val s = BasraEngine.newGame(seed = 7)
+        assertEquals(2, s.players.size)
         assertEquals(4, s.players[0].hand.size)
         assertEquals(4, s.players[1].hand.size)
         assertEquals(4, s.table.size)
         assertEquals(40, s.deck.size)
     }
+
+    @Test fun fourPlayerGameDealsFourCardsEachAndUsesTwoTeams() {
+        val s = BasraEngine.newGame(listOf("A", "B", "C", "D"), 8)
+        assertEquals(4, s.players.size)
+        assertTrue(s.players.all { it.hand.size == 4 })
+        assertEquals(4, s.table.size)
+        assertEquals(32, s.deck.size)
+        assertEquals(4, s.captured.size)
+        assertEquals(2, s.teamScores.size)
+    }
+
     @Test fun jackSweepsTheTable() {
         val s = BasraEngine.newGame(seed = 1)
         val jack = PlayingCard(11, Suit.SPADES)
         val hand = s.players[0].hand.toMutableList().apply { add(jack) }
-        val state = s.copy(players = s.players.toMutableList().also { it[0] = it[0].copy(hand = hand) }, table = listOf(PlayingCard(3, Suit.CLUBS), PlayingCard(8, Suit.HEARTS)))
+        val state = s.copy(players = s.players.toMutableList().also { it[0] = it[0].copy(hand = hand) },
+            table = listOf(PlayingCard(3, Suit.CLUBS), PlayingCard(8, Suit.HEARTS)))
         val result = BasraEngine.play(state, jack)
         assertTrue(result.state.table.isEmpty())
         assertEquals(2, result.captured.size)
     }
+
     @Test fun matchingRankCapturesCard() {
         val s = BasraEngine.newGame(seed = 2)
         val card = s.players[0].hand.first()
@@ -28,15 +42,13 @@ class BasraEngineTest {
         assertTrue(result.state.table.isEmpty())
         assertEquals(listOf(target), result.captured)
     }
+
     @Test fun faceCardsDoNotCountAsTenInSumCapture() {
         val handCard = PlayingCard(5, Suit.SPADES)
         val five = PlayingCard(5, Suit.CLUBS)
         val king = PlayingCard(13, Suit.HEARTS)
         val state = BasraEngine.newGame(seed = 5).copy(
-            players = listOf(
-                BasraPlayer("A", listOf(handCard)),
-                BasraPlayer("B", emptyList())
-            ),
+            players = listOf(BasraPlayer("A", listOf(handCard)), BasraPlayer("B", emptyList())),
             table = listOf(king, five)
         )
         val result = BasraEngine.play(state, handCard)
@@ -48,10 +60,7 @@ class BasraEngineTest {
         val tableCard = PlayingCard(7, Suit.HEARTS)
         val state = BasraEngine.newGame(seed = 6).copy(
             players = listOf(BasraPlayer("A", emptyList()), BasraPlayer("B", emptyList())),
-            table = listOf(tableCard),
-            deck = emptyList(),
-            currentPlayer = 1,
-            lastCapturer = 0
+            table = listOf(tableCard), deck = emptyList(), currentPlayer = 1, lastCapturer = 0
         )
         val finished = BasraEngine.dealNext(state)
         assertTrue(finished.finished)
@@ -59,4 +68,16 @@ class BasraEngineTest {
         assertTrue(finished.captured[1].isEmpty())
     }
 
+    @Test fun fourPlayerFinalTableGoesToLastCapturerAndScoresTeams() {
+        val state = BasraEngine.newGame(listOf("A", "B", "C", "D"), 12).copy(
+            players = listOf(BasraPlayer("A", emptyList()), BasraPlayer("B", emptyList()),
+                BasraPlayer("C", emptyList()), BasraPlayer("D", emptyList())),
+            table = listOf(PlayingCard(1, Suit.HEARTS)), deck = emptyList(),
+            currentPlayer = 2, lastCapturer = 1
+        )
+        val finished = BasraEngine.dealNext(state)
+        assertTrue(finished.finished)
+        assertEquals(1, finished.captured[1].size)
+        assertEquals(2, finished.teamScores.size)
+    }
 }
