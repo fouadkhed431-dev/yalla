@@ -193,7 +193,7 @@ private fun HomeScreen(
                     Text("PLAY FAIR  •  PLAY FRIENDLY  •  ENJOY TOGETHER", color = Muted, fontSize = 9.sp, letterSpacing = 0.6.sp)
                 }
                 Box(Modifier.size(46.dp).background(
-                    Brush.linearGradient(listOf(Cyan, Color(0xFF8A642B))), CircleShape
+                    Brush.linearGradient(listOf(Gold, Color(0xFF8A642B))), CircleShape
                 ), contentAlignment = Alignment.Center) {
                     Text("Y", color = Night, fontSize = 25.sp, fontWeight = FontWeight.Black)
                 }
@@ -209,7 +209,7 @@ private fun HomeScreen(
                 Text("اللعب أحلى مع الصحاب", color = GoldLight, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text("Play fair. Play friendly. Enjoy together.", color = Muted, fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onParty, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Night)) {
+                    Button(onClick = onParty, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
                         Text("ألعاب اللمة", fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(onClick = onRooms) { Text("غرف Wi-Fi", color = Color.White) }
@@ -222,7 +222,7 @@ private fun HomeScreen(
                 placeholder = { Text("Search games / ابحث عن لعبة", color = Muted) },
                 singleLine = true, shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Cyan, unfocusedBorderColor = Panel2,
+                    focusedBorderColor = Gold, unfocusedBorderColor = Panel2,
                     focusedTextColor = Color.White, unfocusedTextColor = Color.White
                 )
             )
@@ -235,7 +235,7 @@ private fun HomeScreen(
                         onClick = { onCategory(category) },
                         label = { Text(category) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Cyan, selectedLabelColor = Night, labelColor = Muted
+                            selectedContainerColor = Gold, selectedLabelColor = Night, labelColor = Muted
                         )
                     )
                 }
@@ -265,12 +265,12 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(game.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(game.arabic, color = Cyan, fontSize = 13.sp)
+            Text(game.arabic, color = Gold, fontSize = 13.sp)
             Text(game.description, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(game.players, color = Muted, fontSize = 10.sp)
-            Text("›", color = Cyan, fontSize = 27.sp)
+            Text("›", color = Gold, fontSize = 27.sp)
         }
     }
 }
@@ -278,15 +278,15 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
 @Composable
 private fun GameDetails(game: Game, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Text("‹  Back", color = Cyan, modifier = Modifier.clickable(onClick = onBack), fontSize = 17.sp)
+        Text("‹  Back", color = Gold, modifier = Modifier.clickable(onClick = onBack), fontSize = 17.sp)
         Spacer(Modifier.height(20.dp))
         Text(game.emoji, fontSize = 58.sp)
         Text(game.name, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text(game.arabic, color = Cyan, fontSize = 20.sp)
+        Text(game.arabic, color = Gold, fontSize = 20.sp)
         Text(game.description, color = Muted, fontSize = 15.sp)
         Text("Players: ${game.players}", color = Color.White)
         Text("Game setup is coming in the next development milestone.", color = Muted)
-        Button(onClick = onBack, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Night)) {
+        Button(onClick = onBack, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
             Text("Back to games")
         }
     }
@@ -305,7 +305,7 @@ private fun PartyScreen(onBack: () -> Unit) {
         "صح ولا غلط" to "True or false"
     )
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("‹  Back", color = Cyan, modifier = Modifier.clickable(onClick = onBack), fontSize = 17.sp)
+        Text("‹  Back", color = Gold, modifier = Modifier.clickable(onClick = onBack), fontSize = 17.sp)
         Text("لمة صحاب", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Text("Egyptian party games", color = Muted)
         partyGames.forEach { (ar, en) ->
