@@ -20,7 +20,8 @@ data class BasraState(
     val currentPlayer: Int = 0,
     val captured: List<List<PlayingCard>> = listOf(emptyList(), emptyList()),
     val basras: List<Int> = listOf(0, 0),
-    val finished: Boolean = false
+    val finished: Boolean = false,
+    val lastCapturer: Int? = null
 )
 data class BasraResult(val state: BasraState, val captured: List<PlayingCard>, val basra: Boolean)
 
@@ -58,14 +59,16 @@ object BasraEngine {
             table = newTable,
             captured = captured,
             basras = state.basras.mapIndexed { i, n -> if (i == player && cleared) n + 1 else n },
-            currentPlayer = 1 - player
+            currentPlayer = 1 - player,
+            lastCapturer = if (taken.isNotEmpty()) player else state.lastCapturer
         )
         return BasraResult(result, taken, cleared)
     }
 
     fun dealNext(state: BasraState): BasraState {
         if (state.deck.isEmpty() && state.players.all { it.hand.isEmpty() }) {
-            val last = state.captured.mapIndexed { i, cards -> cards + if (i == state.currentPlayer) state.table else emptyList() }
+            val recipient = state.lastCapturer ?: (1 - state.currentPlayer)
+            val last = state.captured.mapIndexed { i, cards -> cards + if (i == recipient) state.table else emptyList() }
             val scores = state.players.mapIndexed { i, p ->
                 val cards = last[i]
                 p.copy(score = p.score + cards.sumOf { it.points } + state.basras[i] * 10 +
@@ -84,11 +87,17 @@ object BasraEngine {
 
     private fun findSumCapture(table: List<PlayingCard>, target: Int): List<PlayingCard> {
         if (target !in 1..10 || table.isEmpty()) return emptyList()
-        val max = 1 shl table.size.coerceAtMost(20)
-        for (mask in 1 until max) {
-            val chosen = table.indices.filter { (mask and (1 shl it)) != 0 }.map { table[it] }
-            if (chosen.sumOf { it.rank.coerceAtMost(10) } == target) return chosen
+        val eligible = table.filter { it.rank in 1..10 }
+        fun search(index: Int, remaining: Int, chosen: List<PlayingCard>): List<PlayingCard>? {
+            if (remaining == 0) return chosen
+            if (remaining < 0 || index >= eligible.size) return null
+            for (i in index until eligible.size) {
+                val card = eligible[i]
+                val result = search(i + 1, remaining - card.rank, chosen + card)
+                if (result != null) return result
+            }
+            return null
         }
-        return emptyList()
+        return search(0, target, emptyList()).orEmpty()
     }
 }
