@@ -61,7 +61,8 @@ fun UnoScreen(onBack: () -> Unit) {
                     Text(player.name + ": " + player.hand.size, color = if (index == state.currentPlayer) Color(0xFF45D6D0) else Color.LightGray)
                 }
             }
-            Text("أوراقك — اختر ورقة ثم العبها", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(if (state.drawnCardId != null && state.currentPlayer == 0) "اختر الورقة المسحوبة أو مرّر" else "أوراقك — اختر ورقة ثم العبها",
+                color = Color.White, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 state.players[0].hand.forEach { card ->
                     UnoCardFace(card, Modifier.width(55.dp).height(88.dp).clickable { selected = card.id },
@@ -76,7 +77,8 @@ fun UnoScreen(onBack: () -> Unit) {
                         else state = runUnoBots(UnoEngine.play(state, card))
                         selected = null
                     }
-                }, enabled = state.currentPlayer == 0 && selected != null && state.winner == null,
+                }, enabled = state.currentPlayer == 0 && selected != null && state.winner == null &&
+                    state.players[0].hand.firstOrNull { it.id == selected }?.let { UnoEngine.canPlay(state, it) } == true,
                     modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF45D6D0), contentColor = Color(0xFF10131C))) {
                     Text("العب")
                 }
@@ -118,13 +120,21 @@ private fun runUnoBots(start: UnoState): UnoState {
     var game = start
     var turns = 0
     while (game.winner == null && game.currentPlayer != 0 && turns < 30) {
-        val hand = game.players[game.currentPlayer].hand
+        val player = game.currentPlayer
+        val hand = game.players[player].hand
         val playable = hand.firstOrNull { UnoEngine.canPlay(game, it) }
         game = if (playable != null) {
             val color = if (playable.color == null) UnoColor.values()[Random.nextInt(4)] else null
             UnoEngine.play(game, playable, color)
         } else {
-            UnoEngine.draw(game)
+            val drawn = UnoEngine.draw(game)
+            if (drawn.drawnCardId != null) {
+                val card = drawn.players[player].hand.firstOrNull { it.id == drawn.drawnCardId }
+                if (card != null && UnoEngine.canPlay(drawn, card)) {
+                    val color = if (card.color == null) UnoColor.values()[Random.nextInt(4)] else null
+                    UnoEngine.play(drawn, card, color)
+                } else UnoEngine.passAfterDraw(drawn)
+            } else drawn
         }
         turns++
     }
