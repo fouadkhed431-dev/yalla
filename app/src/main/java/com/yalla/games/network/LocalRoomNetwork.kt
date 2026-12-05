@@ -165,6 +165,28 @@ class LocalRoomNetwork(
         }
     }
 
+    /** Host-only: send private data (for example a player's hand) to one connected client. */
+    fun sendToClient(clientId: String, type: String, payload: String) {
+        if (!isHosting) {
+            listener.onError("الإرسال الخاص متاح لمستضيف الغرفة فقط")
+            return
+        }
+        val writer = writers[clientId]
+        if (writer == null) {
+            listener.onError("اللاعب غير متصل بالغرفة")
+            return
+        }
+        try {
+            writePacket(writer, localPlayerId, type, payload)
+        } catch (_: Exception) {
+            disconnectClient(clientId)
+            listener.onDisconnected("تعذر إرسال البيانات الخاصة للاعب")
+        }
+    }
+
+    /** Stable host-side connection IDs, suitable for assigning room seats. */
+    fun connectedClientIds(): Set<String> = clients.keys.toSet()
+
     /** Host-only: broadcast the authoritative state to all connected players. */
     fun broadcast(type: String, payload: String) {
         if (!isHosting) {
