@@ -4,54 +4,80 @@ import kotlin.random.Random
 
 enum class FortyOneSuit { CLUBS, DIAMONDS, HEARTS, SPADES }
 data class FortyOneCard(val suit:FortyOneSuit,val rank:Int,val id:Int)
-enum class FortyOnePhase { PLAYING, ROUND_OVER }
+data class FortyOnePlayed(val player:Int,val card:FortyOneCard)
+enum class FortyOnePhase { BIDDING, PLAYING, ROUND_OVER, GAME_OVER }
 data class FortyOneState(
     val hands:List<List<FortyOneCard>>,
-    val stock:List<FortyOneCard>,
-    val discard:List<FortyOneCard>,
-    val currentPlayer:Int=0,
-    val hasDrawn:Boolean=false,
-    val phase:FortyOnePhase=FortyOnePhase.PLAYING,
-    val scores:List<Int> = emptyList(),
-    val winner:Int?=null,
-    val message:String="Draw a card"
+    val dealer:Int=0,
+    val currentPlayer:Int=1,
+    val trumpCard:FortyOneCard,
+    val trump:FortyOneSuit,
+    val bids:List<Int?> = listOf(null,null,null,null),
+    val trick:List<FortyOnePlayed> = emptyList(),
+    val tricksWon:List<Int> = listOf(0,0,0,0),
+    val scores:List<Int> = listOf(0,0,0,0),
+    val phase:FortyOnePhase=FortyOnePhase.BIDDING,
+    val winnerTeam:Int?=null,
+    val message:String="Place your bid"
 )
 object FortyOneEngine {
-    fun newGame(playerCount:Int=4,seed:Int?=null):FortyOneState {
-        require(playerCount in 2..4)
-        val deck=buildList{var id=0;FortyOneSuit.values().forEach{s->for(r in 1..13)add(FortyOneCard(s,r,id++))}}
+    fun newGame(seed:Int?=null,dealer:Int=0,scores:List<Int> = listOf(0,0,0,0)):FortyOneState {
+        require(dealer in 0..3)
+        val deck=buildList{var id=0;FortyOneSuit.values().forEach{s->for(r in 2..14)add(FortyOneCard(s,r,id++))}}
             .let{if(seed==null)it.shuffled()else it.shuffled(Random(seed))}
-        val hands=List(playerCount){p->deck.drop(p*4).take(4)}
-        val rest=deck.drop(playerCount*4)
-        return FortyOneState(hands,rest.drop(1),listOf(rest.first()))
+        val hands=List(4){p->deck.drop(p*13).take(13)}
+        val indicator=hands[dealer].last()
+        val trump=when(indicator.suit){
+            FortyOneSuit.CLUBS->FortyOneSuit.SPADES
+            FortyOneSuit.SPADES->FortyOneSuit.CLUBS
+            FortyOneSuit.DIAMONDS->FortyOneSuit.HEARTS
+            FortyOneSuit.HEARTS->FortyOneSuit.DIAMONDS
+        }
+        return FortyOneState(hands,dealer,(dealer+1)%4,indicator,trump,scores=scores)
     }
-    fun cardValue(rank:Int)=when(rank){1->11;11,12,13->10;else->rank}
-    fun score(hand:List<FortyOneCard>):Int=FortyOneSuit.values().maxOf{s->hand.filter{it.suit==s}.sumOf{cardValue(it.rank)}}
-    fun drawStock(s:FortyOneState):FortyOneState {
-        require(s.phase==FortyOnePhase.PLAYING && !s.hasDrawn && s.stock.isNotEmpty())
-        return s.copy(hands=s.hands.toMutableList().also{it[s.currentPlayer]=it[s.currentPlayer]+s.stock.first()},stock=s.stock.drop(1),hasDrawn=true,message="Discard one card")
+    fun bid(s:FortyOneState,player:Int,value:Int):FortyOneState {
+        require(s.phase==FortyOnePhase.BIDDING && player==s.currentPlayer)
+        require(value in 2..13)
+        val bids=s.bids.toMutableList();bids[player]=value
+        if(bids.all{it!=null}){
+            if(bids.filterNotNull().sum()<11)return newGame(dealer=(s.dealer+1)%4,scores=s.scores).copy(message="Bid total below 11 · redeal")
+            return s.copy(bids=bids,currentPlayer=(s.dealer+1)%4,phase=FortyOnePhase.PLAYING,message="Bidding complete · Player ${(s.dealer+1)%4+1} leads")
+        }
+        val next=(player+1)%4
+        return s.copy(bids=bids,currentPlayer=next,message="Player ${next+1}, place your bid")
     }
-    fun drawDiscard(s:FortyOneState):FortyOneState {
-        require(s.phase==FortyOnePhase.PLAYING && !s.hasDrawn && s.discard.isNotEmpty())
-        val card=s.discard.last()
-        return s.copy(hands=s.hands.toMutableList().also{it[s.currentPlayer]=it[s.currentPlayer]+card},discard=s.discard.dropLast(1),hasDrawn=true,message="Discard one card")
+    fun legalCards(s:FortyOneState):List<FortyOneCard> {
+        if(s.phase!=FortyOnePhase.PLAYING)return emptyList()
+        val hand=s.hands[s.currentPlayer]
+        val lead=s.trick.firstOrNull()?.card?.suit ?: return hand
+        val follow=hand.filter{it.suit==lead}
+        return if(follow.isNotEmpty())follow else hand
     }
-    fun discard(s:FortyOneState,id:Int):FortyOneState {
-        require(s.phase==FortyOnePhase.PLAYING && s.hasDrawn)
-        val hand=s.hands[s.currentPlayer];val card=hand.firstOrNull{it.id==id}?:error("Card not in hand")
-        val hands=s.hands.toMutableList();hands[s.currentPlayer]=hand.filterNot{it.id==id}
-        val next=s.copy(hands=hands,discard=s.discard+card,currentPlayer=(s.currentPlayer+1)%s.hands.size,hasDrawn=false,message="Player ${(s.currentPlayer+1)%s.hands.size+1}'s turn")
-        return if(score(hands[s.currentPlayer])==41) finish(next) else next
+    fun play(s:FortyOneState,player:Int,cardId:Int):FortyOneState {
+        require(s.phase==FortyOnePhase.PLAYING && player==s.currentPlayer)
+        val card=s.hands[player].firstOrNull{it.id==cardId}?:error("Card not in hand")
+        require(legalCards(s).any{it.id==cardId}){"Must follow suit"}
+        val hands=s.hands.toMutableList();hands[player]=hands[player].filterNot{it.id==cardId}
+        val trick=s.trick+FortyOnePlayed(player,card)
+        if(trick.size<4)return s.copy(hands=hands,trick=trick,currentPlayer=(player+1)%4)
+        val winner=trick.filter{it.card.suit==s.trump}.maxByOrNull{it.card.rank}?.player
+            ?:trick.filter{it.card.suit==trick.first().card.suit}.maxBy{it.card.rank}.player
+        val won=s.tricksWon.toMutableList();won[winner]++
+        if(won.sum()<13)return s.copy(hands=hands,trick=emptyList(),tricksWon=won,currentPlayer=winner,message="Player ${winner+1} won the trick")
+        val scores=s.scores.toMutableList()
+        for(i in 0..3){val bid=s.bids[i]!!;scores[i]+=if(won[i]>=bid)bid else -bid}
+        val teamWinner=winningTeam(scores)
+        return s.copy(hands=hands,trick=trick,tricksWon=won,scores=scores,
+            phase=if(teamWinner!=null)FortyOnePhase.GAME_OVER else FortyOnePhase.ROUND_OVER,
+            winnerTeam=teamWinner,message=if(teamWinner!=null)"Team ${teamWinner+1} wins!" else "Round complete")
     }
-    fun knock(s:FortyOneState):FortyOneState {
-        require(s.phase==FortyOnePhase.PLAYING && !s.hasDrawn)
-        return finish(s.copy(message="Player ${s.currentPlayer+1} knocked"))
+    private fun winningTeam(scores:List<Int>):Int? {
+        val a=(scores[0]>=41 && scores[2]>0)||(scores[2]>=41 && scores[0]>0)
+        val b=(scores[1]>=41 && scores[3]>0)||(scores[3]>=41 && scores[1]>0)
+        return when{a&&b->if(scores[0]+scores[2]>scores[1]+scores[3])0 else if(scores[1]+scores[3]>scores[0]+scores[2])1 else null;a->0;b->1;else->null}
     }
-    private fun finish(s:FortyOneState):FortyOneState {
-        val scores=s.hands.map(::score)
-        val high=scores.maxOrNull()?:0
-        val winners=scores.indices.filter{scores[it]==high}
-        return s.copy(phase=FortyOnePhase.ROUND_OVER,scores=scores,winner=if(winners.size==1)winners.single()else null,
-            message=if(winners.size==1)"Player ${winners.single()+1} wins with $high" else "Tie at $high points")
+    fun nextRound(s:FortyOneState):FortyOneState {
+        require(s.phase==FortyOnePhase.ROUND_OVER)
+        return newGame(dealer=(s.dealer+1)%4,scores=s.scores)
     }
 }
