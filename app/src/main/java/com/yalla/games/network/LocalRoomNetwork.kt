@@ -47,6 +47,7 @@ class LocalRoomNetwork(
 
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var clientSocket: Socket? = null
+    @Volatile private var clientWriter: BufferedWriter? = null
     @Volatile private var isHosting = false
     @Volatile private var serviceRegistered = false
     @Volatile private var discoveryStarted = false
@@ -140,8 +141,9 @@ class LocalRoomNetwork(
             try {
                 val socket = Socket(host, port)
                 clientSocket = socket
+                clientWriter = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
                 listener.onConnected(false)
-                sendOnSocket(socket, localPlayerId, "join", JSONObject().put("playerId", localPlayerId).toString())
+                writePacket(clientWriter!!, localPlayerId, "join", JSONObject().put("playerId", localPlayerId).toString())
                 readLoop(socket, localPlayerId, false)
             } catch (e: Exception) {
                 if (!closed.get()) listener.onError("تعذر الانضمام للغرفة: ${e.message ?: "connection failed"}")
@@ -151,10 +153,10 @@ class LocalRoomNetwork(
 
     /** Send an action to the host. On the host, use broadcast() after validation. */
     fun send(type: String, payload: String) {
-        val socket = clientSocket
-        if (socket != null) {
+        val writer = clientWriter
+        if (writer != null && clientSocket?.isClosed == false) {
             try {
-                sendOnSocket(socket, localPlayerId, type, payload)
+                writePacket(writer, localPlayerId, type, payload)
             } catch (e: Exception) {
                 listener.onError("فشل إرسال الحركة")
             }
@@ -172,7 +174,7 @@ class LocalRoomNetwork(
         writers.forEach { (id, writer) ->
             try {
                 synchronized(writer) {
-                    writer.write(encode(id, type, payload))
+                    writer.write(encode(localPlayerId, type, payload))
                     writer.newLine()
                     writer.flush()
                 }
@@ -199,6 +201,7 @@ class LocalRoomNetwork(
             if (hostSide) disconnectClient(senderId)
             else if (!closed.get()) {
                 clientSocket = null
+                clientWriter = null
                 listener.onDisconnected("انقطع الاتصال بالغرفة")
             }
         }
@@ -206,6 +209,10 @@ class LocalRoomNetwork(
 
     private fun sendOnSocket(socket: Socket, senderId: String, type: String, payload: String) {
         val writer = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
+        writePacket(writer, senderId, type, payload)
+    }
+
+    private fun writePacket(writer: BufferedWriter, senderId: String, type: String, payload: String) {
         synchronized(writer) {
             writer.write(encode(senderId, type, payload))
             writer.newLine()
@@ -239,6 +246,7 @@ class LocalRoomNetwork(
         isHosting = false
         try { serverSocket?.close() } catch (_: Exception) {}
         try { clientSocket?.close() } catch (_: Exception) {}
+        clientWriter = null
         clients.keys.toList().forEach(::disconnectClient)
         executor.shutdownNow()
     }
