@@ -20,7 +20,7 @@ private val chessSymbols = mapOf(
 )
 
 @Composable
-fun ChessScreen(onBack: () -> Unit) {
+fun ChessScreen(onBack: () -> Unit, onOnline: () -> Unit = {}) {
     var state by remember { mutableStateOf(ChessEngine.newGame()) }
     var selected by remember { mutableStateOf<ChessSquare?>(null) }
     val legal = remember(state, selected) { selected?.let { ChessEngine.legalMoves(state, it) }.orEmpty() }
@@ -32,6 +32,7 @@ fun ChessScreen(onBack: () -> Unit) {
                     Text("الشطرنج", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
                     Text("Chess · لاعبان على نفس الجهاز", color = Color.LightGray, fontSize = 12.sp)
                 }
+                TextButton(onClick = onOnline) { Text("أونلاين") }
                 TextButton(onClick = { state = ChessEngine.newGame(); selected = null }) { Text("لعبة جديدة") }
             }
             Text(state.message, color = Color(0xFF45D6D0), fontWeight = FontWeight.Bold)
