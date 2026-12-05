@@ -105,7 +105,10 @@ object EstimationEngine {
     }
 
     private fun finishRound(s: EstState, hands: List<List<EstCard>>, trick: List<EstPlayed>, tricks: List<Int>): EstState {
-        val succeeded = (0..3).filter { s.bids[it] == tricks[it] }
+        val succeeded = (0..3).filter { player ->
+            val bid = s.bids[player]
+            if (bid == -1) tricks[player] == 0 else bid == tricks[player]
+        }
         val risk = s.bids.filterNotNull().filter { it >= 0 }.sum().let { abs(13 - it) >= 2 }
         val nextStreak = if (succeeded.isEmpty()) s.noSuccessStreak + 1 else 0
         val multiplier = s.multiplier
@@ -115,7 +118,7 @@ object EstimationEngine {
             val actual = tricks[p]
             val success = p in succeeded
             val delta = if (bid == -1) {
-                if (actual > 0) 25 * multiplier else 33 * multiplier
+                if (actual == 0) 33 * multiplier else -25 * multiplier
             } else if (success) {
                 (10 + bid + (if (p == s.caller) 10 else 0) + (if (risk) 10 else 0) + (if (succeeded.size == 1) 10 else 0)) * multiplier
             } else {
