@@ -55,6 +55,7 @@ fun RoomInviteControls(
     var manualHost by remember { mutableStateOf("") }
     var manualPort by remember { mutableStateOf("") }
     var scanMessage by remember { mutableStateOf("") }
+    var showManual by remember { mutableStateOf(false) }
     val invite = remember(gameKey, hostAddress, port) {
         if (hostAddress.isNotBlank() && port in 1..65535) YallaRoomInvite(gameKey, hostAddress, port) else null
     }
@@ -77,7 +78,7 @@ fun RoomInviteControls(
         )
         if (showQr && invite != null) {
             val payload = invite.encode()
-            val bitmap = remember(payload) { yallaQrBitmap(payload) }
+            val bitmap = yallaQrBitmap(payload)
             AlertDialog(
                 onDismissRequest = { showQr = false },
                 title = { Text("ادعُ أصدقاءك إلى الغرفة") },
@@ -114,7 +115,6 @@ fun RoomInviteControls(
                 scanner.launch(intent)
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("مسح QR للانضمام إلى غرفة") }
-        var showManual by remember { mutableStateOf(false) }
         TextButton(onClick = { showManual = !showManual }) { Text("إدخال عنوان الغرفة يدويًا") }
         if (showManual) {
             OutlinedTextField(value = manualHost, onValueChange = { manualHost = it.take(64) },
@@ -124,7 +124,7 @@ fun RoomInviteControls(
             Button(onClick = {
                 val p = manualPort.toIntOrNull()
                 if (p != null && p in 1..65535 && manualHost.isNotBlank()) onJoin(manualHost.trim(), p)
-            }, enabled = manualHost.isNotBlank() && (manualPort.toIntOrNull() in 1..65535),
+            }, enabled = manualHost.isNotBlank() && ((manualPort.toIntOrNull() ?: 0) in 1..65535),
                 modifier = Modifier.fillMaxWidth()) { Text("اتصال") }
         }
         if (scanMessage.isNotBlank()) Text(scanMessage, fontSize = 11.sp)
