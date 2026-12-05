@@ -20,10 +20,11 @@ class DominoesEngineTest {
 
     @Test fun firstTileCanBePlayedOnRight() {
         val state = DominoesEngine.newGame(2, Random(3))
-        val tile = state.hands[0].first()
-        val next = DominoesEngine.play(state, 0, tile.id, EndSide.RIGHT)
+        val player = state.currentPlayer
+        val tile = state.hands[player].first()
+        val next = DominoesEngine.play(state, player, tile.id, EndSide.RIGHT)
         assertEquals(tile.id, next.chain.single().id)
-        assertEquals(1, next.currentPlayer)
+        assertEquals((player + 1) % state.playerCount, next.currentPlayer)
     }
 
     @Test fun rejectsOutOfTurnMove() {
