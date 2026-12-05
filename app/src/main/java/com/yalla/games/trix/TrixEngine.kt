@@ -150,11 +150,9 @@ object TrixEngine {
 
     fun nextRound(s: TrixState, contract: TrixContract): TrixState {
         require(s.phase == TrixPhase.ROUND_OVER)
-        require(contract !in s.playedContracts) { "This contract has already been played in this kingdom" }
-        val completed = s.playedContracts + contract
-        if (completed.size == 5) {
+        if (s.playedContracts.size == 5) {
             if (s.kingdomNumber == 4) return s.copy(phase = TrixPhase.GAME_OVER,
-                playedContracts = completed, message = "All four kingdoms are complete")
+                message = "All four kingdoms are complete")
             return newGame(contract, scores = s.scores).copy(
                 kingdomOwner = (s.kingdomOwner + 1) % 4,
                 kingdomNumber = s.kingdomNumber + 1,
@@ -162,6 +160,8 @@ object TrixEngine {
                 message = "Kingdom ${s.kingdomNumber + 1} · Player ${(s.kingdomOwner + 1) % 4 + 1} owns the kingdom"
             )
         }
+        require(contract !in s.playedContracts) { "This contract has already been played in this kingdom" }
+        val completed = s.playedContracts + contract
         return newGame(contract, scores = s.scores).copy(
             kingdomOwner = s.kingdomOwner, kingdomNumber = s.kingdomNumber,
             playedContracts = completed,
