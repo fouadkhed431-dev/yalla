@@ -81,7 +81,7 @@ private fun rummyLanClientState(pub: JSONObject, privateHand: List<RummyCard>, s
 }
 
 @Composable
-fun RummyOnlineScreen(onBack: () -> Unit) {
+fun RummyOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
@@ -268,7 +268,8 @@ fun RummyOnlineScreen(onBack: () -> Unit) {
                         network?.joinRoom(host, roomPort)
                         status = "جاري الاتصال بالغرفة..."
                     }
-                )
+                
+                    allowJoin = roomMode != "CREATE",)
             }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(15.dp)).padding(14.dp),
@@ -279,19 +280,26 @@ fun RummyOnlineScreen(onBack: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         (2..4).forEach { n -> FilterChip(selected = playerCount == n, onClick = { playerCount = n }, label = { Text("$n") }) }
                     }
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "JOIN") {
+Button(onClick = { withWifiPermission {
                         status = "جاري تشغيل الغرفة..."
                         network?.startHosting(roomName.ifBlank { "Yalla Rummy" })
-                    } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
+                    } }, modifier = Modifier.fillMaxWidth())
+}
+ { Text("استضافة مباراة") }
                     Divider(color = Color.White.copy(alpha = .15f))
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "CREATE") {
+Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
                         network?.startDiscovery()
-                    } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A))) {
+                    } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A)))
+}
+ {
                         Text("البحث عن مباراة")
                     }
-                    rooms.forEach { room ->
+                    if (roomMode != "CREATE") {
+rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF173F35), RoundedCornerShape(10.dp)).padding(9.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -305,6 +313,8 @@ fun RummyOnlineScreen(onBack: () -> Unit) {
                             }) { Text("انضمام") }
                         }
                     }
+}
+
                 }
             } else {
                 Text(status, color = RummyLanGold, fontSize = 12.sp)
