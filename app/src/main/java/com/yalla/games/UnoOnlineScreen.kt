@@ -73,6 +73,37 @@ private fun unoPublicJson(state: UnoState): String {
         .toString()
 }
 
+
+private fun unoFullStateJson(state: UnoState): String {
+    fun cards(items: List<UnoCard>) = JSONArray().apply { items.forEach { put(encodeUnoCard(it)) } }
+    return JSONObject()
+        .put("players", JSONArray().apply { state.players.forEach { player ->
+            put(JSONObject().put("name", player.name).put("hand", cards(player.hand)))
+        } })
+        .put("drawPile", cards(state.drawPile)).put("discardPile", cards(state.discardPile))
+        .put("currentPlayer", state.currentPlayer).put("direction", state.direction)
+        .put("activeColor", state.activeColor?.name ?: JSONObject.NULL)
+        .put("pendingDraw", state.pendingDraw).put("winner", state.winner ?: JSONObject.NULL)
+        .put("drawnCardId", state.drawnCardId ?: JSONObject.NULL).toString()
+}
+private fun unoFullStateFromJson(json: JSONObject): UnoState {
+    fun cards(array: JSONArray) = List(array.length()) { decodeUnoCard(array.getJSONObject(it)) }
+    val playersJson = json.getJSONArray("players")
+    val players = List(playersJson.length()) { i ->
+        val player = playersJson.getJSONObject(i)
+        UnoPlayer(player.getString("name"), cards(player.getJSONArray("hand")))
+    }
+    val activeColor = if (json.isNull("activeColor")) null else UnoColor.valueOf(json.getString("activeColor"))
+    return UnoState(
+        players = players, drawPile = cards(json.getJSONArray("drawPile")),
+        discardPile = cards(json.getJSONArray("discardPile")),
+        currentPlayer = json.getInt("currentPlayer"), direction = json.optInt("direction", 1),
+        activeColor = activeColor, pendingDraw = json.optInt("pendingDraw"),
+        winner = if (json.isNull("winner")) null else json.getInt("winner"),
+        drawnCardId = if (json.isNull("drawnCardId")) null else json.getInt("drawnCardId")
+    )
+}
+
 private fun buildUnoClientState(pub: JSONObject, hand: List<UnoCard>, seat: Int, drawnCardId: Int?): UnoState {
     val counts = pub.getJSONArray("counts")
     val names = pub.getJSONArray("names")
@@ -101,18 +132,24 @@ private fun buildUnoClientState(pub: JSONObject, hand: List<UnoCard>, seat: Int,
 @Composable
 fun UnoOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
+    val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
+    val restoredState = remember(savedMatches) { runCatching { savedMatches.getString("uno_state", null)?.let { unoFullStateFromJson(JSONObject(it)) } }.getOrNull() }
+    val restoredIds = remember(savedMatches) { runCatching {
+        val obj = JSONObject(savedMatches.getString("uno_player_ids", "{}") ?: "{}")
+        buildMap { obj.keys().forEach { key -> put(key.toInt(), obj.getString(key)) } }
+    }.getOrDefault(emptyMap()) }
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
     var roomName by remember { mutableStateOf("Yalla UNO") }
-    var playerCount by remember { mutableIntStateOf(2) }
+    var playerCount by remember { mutableIntStateOf(restoredState?.players?.size ?: 2) }
     var rooms by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
     var status by remember { mutableStateOf("أنشئ غرفة أو ابحث عن غرفة على نفس شبكة Wi‑Fi أو Hotspot.") }
     var connected by remember { mutableStateOf(false) }
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var clientSeats by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var hostState by remember { mutableStateOf<UnoState?>(null) }
+    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(restoredIds) }
+    var hostState by remember { mutableStateOf<UnoState?>(restoredState) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<UnoCard>?>(null) }
     var privateDrawnCardId by remember { mutableStateOf<Int?>(null) }
@@ -136,6 +173,9 @@ fun UnoOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
 
     fun publish() {
         val state = hostState ?: return
+        val ids = JSONObject().apply { clientPlayerIds.forEach { (seatNo, playerId) -> put(seatNo.toString(), playerId) } }
+        savedMatches.edit().putString("uno_state", unoFullStateJson(state))
+            .putString("uno_player_ids", ids.toString()).apply()
         network?.broadcast("uno_public", unoPublicJson(state))
         clientSeats.forEach { (playerSeat, clientId) ->
             network?.sendToClient(clientId, "uno_hand", unoHandJson(
@@ -200,7 +240,11 @@ fun UnoOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                                 network?.sendToClient(senderId, "room_full", "الغرفة مكتملة")
                             } else {
                                 clientSeats = clientSeats + (freeSeat to senderId)
-                                if (playerId.isNotBlank()) clientPlayerIds = clientPlayerIds + (freeSeat to playerId)
+                                if (playerId.isNotBlank()) {
+                                    clientPlayerIds = clientPlayerIds + (freeSeat to playerId)
+                                    val ids = JSONObject().apply { clientPlayerIds.forEach { (seatNo, stableId) -> put(seatNo.toString(), stableId) } }
+                                    savedMatches.edit().putString("uno_player_ids", ids.toString()).apply()
+                                }
                                 network?.sendToClient(senderId, "uno_seat",
                                     JSONObject().put("seat", freeSeat).put("players", playerCount).toString())
                                 if (hostState == null && clientSeats.size == playerCount - 1) {
