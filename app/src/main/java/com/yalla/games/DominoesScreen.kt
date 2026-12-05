@@ -145,7 +145,7 @@ private fun PlayerHand(player: Int, state: DominoState, selectedTileId: Int?, on
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             state.hands[player].forEach { tile ->
-                DominoTileView(tile, true, true, selectedTileId == tile.id && active, active,
+                DominoTileView(tile, tile.first == tile.second, true, selectedTileId == tile.id && active, active,
                     { onSelect(tile.id) })
             }
         }
@@ -163,7 +163,7 @@ private fun SidePlayerHand(player: Int, state: DominoState, selectedTileId: Int?
         Text("لاعب ${player + 1}", color = if (active) Gold else Ivory, fontSize = 8.sp, fontWeight = FontWeight.Bold)
         Text("${state.hands[player].size}", color = Muted, fontSize = 9.sp)
         state.hands[player].forEach { tile ->
-            DominoTileView(tile, false, true, selectedTileId == tile.id && active, active, { onSelect(tile.id) })
+            DominoTileView(tile, tile.first == tile.second, true, selectedTileId == tile.id && active, active, { onSelect(tile.id) })
         }
     }
 }
