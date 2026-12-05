@@ -35,13 +35,29 @@ private fun unoName(card: UnoCard): String = when (card.kind) {
 
 @Composable
 fun UnoScreen(onBack: () -> Unit) {
-    var state by remember { mutableStateOf(UnoEngine.newGame(listOf("أنت", "لاعب 2", "لاعب 3", "لاعب 4"))) }
+    var playerCount by remember { mutableIntStateOf(4) }
+    fun names(count: Int) = (0 until count).map { if (it == 0) "أنت" else "لاعب ${it + 1}" }
+    var state by remember { mutableStateOf(UnoEngine.newGame(names(4))) }
     var selected by remember { mutableStateOf<Int?>(null) }
     var chooseWild by remember { mutableStateOf<UnoCard?>(null) }
     Surface(Modifier.fillMaxSize(), color = Color(0xFF10131C)) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("‹ رجوع", color = Color(0xFF45D6D0), modifier = Modifier.clickable(onClick = onBack))
-            Text("UNO", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("UNO", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                TextButton(onClick = { state = UnoEngine.newGame(names(playerCount)); selected = null }) { Text("جديدة") }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("اللاعبون", color = Color.White, modifier = Modifier.align(Alignment.CenterVertically))
+                (2..10).forEach { count ->
+                    FilterChip(selected = playerCount == count, onClick = {
+                        playerCount = count
+                        state = UnoEngine.newGame(names(count))
+                        selected = null
+                        chooseWild = null
+                    }, label = { Text("$count") })
+                }
+            }
             Text("الدور: " + state.players[state.currentPlayer].name, color = Color(0xFF45D6D0))
             Text("عدد أوراقك: " + state.players[0].hand.size + "   •   السحب: " + state.drawPile.size, color = Color.LightGray)
             Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF173F35), RoundedCornerShape(22.dp)),
@@ -87,7 +103,7 @@ fun UnoScreen(onBack: () -> Unit) {
                     selected = null
                 }, enabled = state.currentPlayer == 0 && state.winner == null, modifier = Modifier.weight(1f)) { Text("اسحب") }
                 OutlinedButton(onClick = {
-                    state = UnoEngine.newGame(listOf("أنت", "لاعب 2", "لاعب 3", "لاعب 4"))
+                    state = UnoEngine.newGame(names(playerCount))
                     selected = null
                 }) { Text("جديد") }
             }
