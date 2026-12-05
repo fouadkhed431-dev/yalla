@@ -1,7 +1,12 @@
 package com.yalla.games
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -112,6 +117,21 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
     var privateDrawnCardId by remember { mutableStateOf<Int?>(null) }
     var selected by remember { mutableStateOf<Int?>(null) }
     var chooseWild by remember { mutableStateOf<UnoCard?>(null) }
+    var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val wifiPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES
+        else Manifest.permission.ACCESS_FINE_LOCATION
+    val wifiPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val action = pendingPermissionAction
+        pendingPermissionAction = null
+        if (granted) action?.invoke() else status = "يلزم السماح بالوصول إلى الأجهزة القريبة لاكتشاف غرف اللعب."
+    }
+    fun withWifiPermission(action: () -> Unit) {
+        if (context.checkSelfPermission(wifiPermission) == PackageManager.PERMISSION_GRANTED) action()
+        else {
+            pendingPermissionAction = action
+            wifiPermissionLauncher.launch(wifiPermission)
+        }
+    }
 
     fun publish() {
         val state = hostState ?: return
@@ -294,17 +314,17 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                             FilterChip(selected = playerCount == n, onClick = { playerCount = n }, label = { Text("$n") })
                         }
                     }
-                    Button(onClick = {
+                    Button(onClick = { withWifiPermission {
                         status = "جاري تشغيل الغرفة..."
                         val serviceName = roomName.ifBlank { "Yalla UNO" }
                         network?.startHosting("$serviceName · $playerCount")
-                    }, modifier = Modifier.fillMaxWidth()) { Text("استضافة") }
+                    } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة") }
                     Divider(color = Color.White.copy(alpha = .15f))
-                    Button(onClick = {
+                    Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
                         network?.startDiscovery()
-                    }, modifier = Modifier.fillMaxWidth()) { Text("البحث عن غرف") }
+                    } }, modifier = Modifier.fillMaxWidth()) { Text("البحث عن غرف") }
                     rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF253246), RoundedCornerShape(9.dp)).padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically) {
