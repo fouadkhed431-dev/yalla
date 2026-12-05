@@ -50,6 +50,7 @@ class LocalRoomNetwork(
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var clientSocket: Socket? = null
     @Volatile private var clientWriter: BufferedWriter? = null
+    @Volatile private var intentionalClientDisconnect = false
     @Volatile private var isHosting = false
     @Volatile private var serviceRegistered = false
     @Volatile private var discoveryStarted = false
@@ -149,9 +150,17 @@ class LocalRoomNetwork(
 
     fun joinRoom(host: String, port: Int) {
         check(!closed.get()) { "Room network is closed" }
+        intentionalClientDisconnect = false
         executor.execute {
             try {
-                val socket = Socket(host, port)
+                val socket = Socket()
+                socket.tcpNoDelay = true
+                socket.keepAlive = true
+                socket.connect(java.net.InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
+                if (closed.get() || intentionalClientDisconnect) {
+                    socket.close()
+                    return@execute
+                }
                 clientSocket = socket
                 clientWriter = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
                 listener.onConnected(false)
@@ -166,6 +175,7 @@ class LocalRoomNetwork(
     /** Send an action to the host. On the host, use broadcast() after validation. */
     /** Close only this device's client connection while keeping discovery reusable. */
     fun disconnectFromRoom() {
+        intentionalClientDisconnect = true
         val socket = clientSocket
         clientSocket = null
         clientWriter = null
@@ -242,10 +252,12 @@ class LocalRoomNetwork(
         } finally {
             if (hostSide) {
                 disconnectClient(senderId)
-            } else if (!closed.get()) {
+            } else {
                 clientSocket = null
                 clientWriter = null
-                listener.onDisconnected("انقطع الاتصال بالغرفة")
+                if (!closed.get() && !intentionalClientDisconnect) {
+                    listener.onDisconnected("انقطع الاتصال بالغرفة")
+                }
             }
         }
     }
@@ -300,5 +312,6 @@ class LocalRoomNetwork(
 
     companion object {
         private const val SERVICE_TYPE = "_yalla._tcp."
+        private const val CONNECT_TIMEOUT_MS = 8_000
     }
 }
