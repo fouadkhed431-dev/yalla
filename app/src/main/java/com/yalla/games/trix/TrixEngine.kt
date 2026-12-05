@@ -42,7 +42,7 @@ object TrixEngine {
         val openingPlayer = hands.indexOfFirst { hand -> hand.any { it.suit == TrixSuit.CLUBS && it.rank == openingRank } }.coerceAtLeast(0)
         return TrixState(hands = hands, contract = contract, scores = scores, kingdomOwner = openingPlayer,
             currentPlayer = openingPlayer, openingPlayer = openingPlayer, phase = TrixPhase.DECLARATIONS,
-            message = "Player ${owner + 1} starts declarations")
+            message = "Player ${openingPlayer + 1} starts declarations")
     }
 
     fun availableContracts(s: TrixState): List<TrixContract> =
