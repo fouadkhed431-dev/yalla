@@ -15,38 +15,48 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yalla.games.fortyone.*
 
-private fun fortyName(c:FortyOneCard)=when(c.rank){1->"A";11->"J";12->"Q";13->"K";else->c.rank.toString()}+(when(c.suit){FortyOneSuit.CLUBS->"♣";FortyOneSuit.DIAMONDS->"♦";FortyOneSuit.HEARTS->"♥";FortyOneSuit.SPADES->"♠"})
+private fun fortySuit(s:FortyOneSuit)=when(s){FortyOneSuit.CLUBS->"♣";FortyOneSuit.DIAMONDS->"♦";FortyOneSuit.HEARTS->"♥";FortyOneSuit.SPADES->"♠"}
+private fun fortyRank(r:Int)=when(r){11->"J";12->"Q";13->"K";14->"A";else->r.toString()}
 
 @Composable
 fun FortyOneScreen(onBack:()->Unit){
     var state by remember{mutableStateOf(FortyOneEngine.newGame())}
-    var playerCount by remember{mutableIntStateOf(4)}
-    var selected by remember{mutableIntStateOf(-1)}
     Surface(Modifier.fillMaxSize(),color=Color(0xFF10131C)){
-        Column(Modifier.fillMaxSize().padding(15.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        Column(Modifier.fillMaxSize().padding(15.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
             Text("‹ رجوع",color=Color(0xFF45D6D0),modifier=Modifier.clickable(onClick=onBack))
-            Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("واحد وأربعين",color=Color.White,fontSize=27.sp);Text("41 · Same-suit card game",color=Color.LightGray,fontSize=12.sp)};TextButton(onClick={state=FortyOneEngine.newGame(playerCount);selected=-1}){Text("جديدة")}}
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){Text("اللاعبون",color=Color.White);(2..4).forEach{n->FilterChip(selected=playerCount==n,onClick={playerCount=n;state=FortyOneEngine.newGame(n);selected=-1},label={Text("$n")})}}
-            Text("الدور: لاعب ${state.currentPlayer+1} · ${state.message}",color=Color(0xFF45D6D0))
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                Column(Modifier.weight(1f).background(Color(0xFF1B2130),RoundedCornerShape(14.dp)).padding(12.dp)){Text("المخزون: ${state.stock.size}",color=Color.White);TextButton(onClick={if(!state.hasDrawn)state=FortyOneEngine.drawStock(state)},enabled=!state.hasDrawn && state.phase==FortyOnePhase.PLAYING){Text("اسحب")}}
-                Column(Modifier.weight(1f).background(Color(0xFF1B2130),RoundedCornerShape(14.dp)).padding(12.dp)){Text("المكشوف: ${state.discard.lastOrNull()?.let{fortyName(it)}?:"—"}",color=Color.White);TextButton(onClick={if(!state.hasDrawn)state=FortyOneEngine.drawDiscard(state)},enabled=!state.hasDrawn && state.phase==FortyOnePhase.PLAYING){Text("خذ")}}
-            }
+            Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("طرنيب 41",color=Color.White,fontSize=28.sp);Text("41 · Dynamic trump · 4 players",color=Color.LightGray,fontSize=11.sp)};TextButton(onClick={state=FortyOneEngine.newGame()}){Text("جديدة")}}
+            Text(state.message,color=Color(0xFF45D6D0))
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){state.scores.forEachIndexed{i,v->Text("P${i+1}: $v",color=Color.White,fontSize=12.sp)}}
+            Text("الدور: لاعب ${state.currentPlayer+1} · الفريق ${state.currentPlayer%2+1}",color=Color.White)
             Box(Modifier.fillMaxWidth().weight(1f).background(Color(0xFF173F35),RoundedCornerShape(18.dp)).padding(12.dp),contentAlignment=Alignment.Center){
                 Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
-                    state.hands.forEachIndexed{i,h->Text("لاعب ${i+1}: ${if(state.phase==FortyOnePhase.ROUND_OVER)FortyOneEngine.score(h) else h.size} ${if(state.phase==FortyOnePhase.ROUND_OVER)"نقطة" else "ورقة"}",color=if(i==state.currentPlayer)Color(0xFFFFD36E)else Color.White)}
-                    state.winner?.let { winnerIndex -> Text("الفائز: لاعب ${winnerIndex+1}",color=Color.White,fontSize=23.sp) }
+                    Text("ورقة تحديد الحكم: ${fortyRank(state.trumpCard.rank)}${fortySuit(state.trumpCard.suit)}",color=Color.White)
+                    Text("الطرنيب الحالي: ${fortySuit(state.trump)}",color=Color(0xFFFFD36E),fontSize=30.sp)
+                    Text("المزايدات: ${state.bids.joinToString(" · "){it?.toString()?: "—"}}",color=Color.White)
+                    state.trick.forEach{Text("لاعب ${it.player+1}: ${fortyRank(it.card.rank)}${fortySuit(it.card.suit)}",color=Color.White)}
+                    Text("الأكلات: ${state.tricksWon.joinToString(" · ")}",color=Color(0xFFFFD36E))
+                    state.winnerTeam?.let{Text("الفائز: الفريق ${it+1}",color=Color.White,fontSize=22.sp)}
                 }
             }
-            Text("أوراق اللاعب الحالي",color=Color.White)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                state.hands[state.currentPlayer].forEach{card->val red=card.suit==FortyOneSuit.HEARTS||card.suit==FortyOneSuit.DIAMONDS;Button(onClick={selected=card.id},colors=ButtonDefaults.buttonColors(containerColor=if(selected==card.id)Color(0xFFFFD36E)else Color(0xFFF2EBDD),contentColor=if(red)Color(0xFFB52D3A)else Color(0xFF20232B)),contentPadding=PaddingValues(horizontal=8.dp,vertical=10.dp)){Text(fortyName(card))}}
+            if(state.phase==FortyOnePhase.BIDDING){
+                Text("اطلب عدد الأكلات (2–13)",color=Color.White)
+                Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    (2..13 step 6).forEach{start->Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                        (start..minOf(start+5,13)).forEach{v->Button(onClick={state=FortyOneEngine.bid(state,state.currentPlayer,v)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(0.dp)){Text("$v")}}
+                    }}
+                }
             }
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                Button(onClick={if(selected!=-1 && state.hasDrawn){state=FortyOneEngine.discard(state,selected);selected=-1}},enabled=selected!=-1 && state.hasDrawn,modifier=Modifier.weight(1f)){Text("ارمِ الورقة")}
-                OutlinedButton(onClick={state=FortyOneEngine.knock(state)},enabled=!state.hasDrawn && state.phase==FortyOnePhase.PLAYING){Text("قف")}
+            if(state.phase==FortyOnePhase.PLAYING){
+                Text("أوراق اللاعب الحالي",color=Color.White)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
+                    FortyOneEngine.legalCards(state).forEach{card->
+                        val red=card.suit==FortyOneSuit.HEARTS||card.suit==FortyOneSuit.DIAMONDS
+                        Button(onClick={state=FortyOneEngine.play(state,state.currentPlayer,card.id)},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFF2EBDD),contentColor=if(red)Color(0xFFB52D3A)else Color(0xFF20232B)),contentPadding=PaddingValues(horizontal=8.dp,vertical=10.dp)){Text(fortyRank(card.rank)+fortySuit(card.suit))}
+                    }
+                }
             }
-            if(state.phase==FortyOnePhase.ROUND_OVER)Button(onClick={state=FortyOneEngine.newGame(playerCount);selected=-1},modifier=Modifier.fillMaxWidth()){Text("مباراة جديدة")}
+            if(state.phase==FortyOnePhase.ROUND_OVER)Button(onClick={state=FortyOneEngine.nextRound(state)},modifier=Modifier.fillMaxWidth()){Text("الجولة التالية")}
+            if(state.phase==FortyOnePhase.GAME_OVER)Button(onClick={state=FortyOneEngine.newGame()},modifier=Modifier.fillMaxWidth()){Text("مباراة جديدة")}
         }
     }
 }
