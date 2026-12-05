@@ -108,7 +108,7 @@ private fun tarneebRankLabel(rank: Int) = when (rank) {
 }
 
 @Composable
-fun TarneebOnlineScreen(onBack: () -> Unit) {
+fun TarneebOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
@@ -299,23 +299,31 @@ fun TarneebOnlineScreen(onBack: () -> Unit) {
                         network?.joinRoom(host, roomPort)
                         status = "جاري الاتصال بالغرفة..."
                     }
-                )
+                
+                    allowJoin = roomMode != "CREATE",)
             }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(15.dp)).padding(13.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = roomName, onValueChange = { roomName = it.take(28) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("اسم الغرفة") })
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "JOIN") {
+Button(onClick = { withWifiPermission {
                         status = "جاري تشغيل الغرفة..."
                         network?.startHosting(roomName.ifBlank { "Yalla Tarneeb" })
-                    } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
-                    Button(onClick = { withWifiPermission {
+                    } }, modifier = Modifier.fillMaxWidth())
+}
+ { Text("استضافة مباراة") }
+                    if (roomMode != "CREATE") {
+Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
                         network?.startDiscovery()
-                    } }, modifier = Modifier.fillMaxWidth()) { Text("البحث عن مباراة") }
-                    rooms.forEach { room ->
+                    } }, modifier = Modifier.fillMaxWidth())
+}
+ { Text("البحث عن مباراة") }
+                    if (roomMode != "CREATE") {
+rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF253246), RoundedCornerShape(9.dp)).padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -329,6 +337,8 @@ fun TarneebOnlineScreen(onBack: () -> Unit) {
                             }) { Text("انضمام") }
                         }
                     }
+}
+
                 }
             } else {
                 Text(status, color = TarneebOnlineGold, fontSize = 12.sp)
