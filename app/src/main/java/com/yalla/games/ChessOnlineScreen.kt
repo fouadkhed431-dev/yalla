@@ -89,6 +89,7 @@ fun ChessOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var hostClientId by remember { mutableStateOf<String?>(null) }
+    var remotePlayerStableId by remember { mutableStateOf<String?>(null) }
     var hostState by remember { mutableStateOf<ChessState?>(null) }
     var publicState by remember { mutableStateOf<ChessState?>(null) }
     var selected by remember { mutableStateOf<ChessSquare?>(null) }
@@ -138,13 +139,15 @@ fun ChessOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                 handler.post {
                     when (type) {
                         "join" -> if (isHost) {
-                            if (hostClientId == null) {
+                            val playerId = runCatching { JSONObject(payload).optString("playerId") }.getOrDefault("")
+                            if (hostClientId == null && (remotePlayerStableId == null || remotePlayerStableId == playerId)) {
                                 hostClientId = senderId
+                                if (playerId.isNotBlank()) remotePlayerStableId = playerId
                                 if (hostState == null) hostState = ChessEngine.newGame()
                                 network?.sendToClient(senderId, "chess_seat", "1")
                                 publish()
-                                status = "انضم اللاعب الثاني."
-                            } else network?.sendToClient(senderId, "room_full", "الغرفة مكتملة")
+                                status = if (remotePlayerStableId == playerId) "عاد اللاعب واستُعيدت حالة المباراة." else "انضم اللاعب الثاني."
+                            } else network?.sendToClient(senderId, "room_full", "الغرفة مرتبطة باللاعب السابق؛ استخدم نفس الجهاز للعودة.")
                         }
                         "chess_action" -> if (isHost && senderId == hostClientId) {
                             val action = JSONObject(payload)
