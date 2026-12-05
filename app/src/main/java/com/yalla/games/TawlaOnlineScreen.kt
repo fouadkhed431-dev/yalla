@@ -209,7 +209,9 @@ fun TawlaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                         network?.joinRoom(host, roomPort)
                         status = "جاري الاتصال بالغرفة..."
                     },
-                    allowJoin = roomMode != "CREATE"
+                    allowJoin = roomMode != "CREATE",
+                    canReconnect = network?.canReconnect() == true,
+                    onReconnect = { status = "جاري إعادة محاولة الاتصال..."; network?.reconnect() }
                     )
             }
             if (!connected) {
