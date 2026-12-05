@@ -68,9 +68,13 @@ class LocalRoomNetwork(
     fun localIpv4Address(): String = try {
         val interfaces = java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())
             .filter { it.isUp && !it.isLoopback }
-            .sortedByDescending { iface ->
+            .sortedBy { iface ->
                 val n = iface.name.lowercase()
-                if (n.contains("wlan") || n.contains("wifi") || n.contains("ap")) 0 else 1
+                when {
+                    n.contains("ap") || n.contains("wlan") || n.contains("wifi") -> 0
+                    n.contains("p2p") -> 1
+                    else -> 2
+                }
             }
         interfaces.asSequence()
             .flatMap { java.util.Collections.list(it.inetAddresses).asSequence() }
