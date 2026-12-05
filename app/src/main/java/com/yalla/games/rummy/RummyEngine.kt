@@ -64,10 +64,14 @@ object RummyEngine {
             val jokers=cards.size-naturals.size
             if(naturals.isEmpty())return 0
             if(naturals.map{it.suit}.distinct().size==1) {
-                val ranks=naturals.map{it.rank!!}.sorted()
-                if(ranks.distinct().size==ranks.size) {
-                    val span=(ranks.last()-ranks.first()+1)
-                    if(span<=cards.size && span>=cards.size-jokers) return if(jokers==0 && span==cards.size)1 else 2
+                val raw=naturals.map{it.rank!!}
+                val variants=listOf(raw,raw.map{if(it==1)14 else it})
+                for(values in variants) {
+                    val ranks=values.sorted()
+                    if(ranks.distinct().size==ranks.size) {
+                        val span=(ranks.last()-ranks.first()+1)
+                        if(span<=cards.size && span>=cards.size-jokers) return if(jokers==0 && span==cards.size)1 else 2
+                    }
                 }
             }
             if(cards.size<=4 && naturals.map{it.rank}.distinct().size==1 && naturals.map{it.suit}.distinct().size==naturals.size && naturals.size>=2)return 3
