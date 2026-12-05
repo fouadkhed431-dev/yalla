@@ -122,7 +122,7 @@ fun LudoBoard(state: LudoState) {
 }
 
 @Composable
-fun LudoScreen(onBack: () -> Unit) {
+fun LudoScreen(onBack: () -> Unit, onOnline: () -> Unit = {}) {
     var state by remember { mutableStateOf(LudoEngine.newGame(4)) }
     var playerCount by remember { mutableIntStateOf(4) }
     Surface(Modifier.fillMaxSize(), color = Color(0xFF10131C)) {
@@ -134,6 +134,7 @@ fun LudoScreen(onBack: () -> Unit) {
                     Text("لودو", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                     Text("لوحة كاملة · 2 إلى 4 لاعبين", color = Color.LightGray, fontSize = 10.sp)
                 }
+                TextButton(onClick = onOnline) { Text("أونلاين") }
                 TextButton(onClick = { state = LudoEngine.newGame(playerCount) }) { Text("جديدة") }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
