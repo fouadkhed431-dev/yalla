@@ -196,8 +196,9 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                         }
                         "uno_public" -> {
                             publicState = JSONObject(payload)
-                            status = publicState?.let {
-                                if (!it.isNull("winner")) "انتهت المباراة" else "الدور: لاعب ${it.optInt("currentPlayer") + 1}"
+                            status = publicState?.let { snapshot ->
+                                val turnNumber = snapshot.optInt("currentPlayer") + 1
+                                if (!snapshot.isNull("winner")) "انتهت المباراة" else "الدور: لاعب $turnNumber"
                             } ?: "المباراة جارية"
                             selected = null
                         }
@@ -295,7 +296,8 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                     }
                     Button(onClick = {
                         status = "جاري تشغيل الغرفة..."
-                        network?.startHosting("${roomName.ifBlank { "Yalla UNO" }} · $playerCount")
+                        val serviceName = roomName.ifBlank { "Yalla UNO" }
+                        network?.startHosting("$serviceName · $playerCount")
                     }, modifier = Modifier.fillMaxWidth()) { Text("استضافة") }
                     Divider(color = Color.White.copy(alpha = .15f))
                     Button(onClick = {
