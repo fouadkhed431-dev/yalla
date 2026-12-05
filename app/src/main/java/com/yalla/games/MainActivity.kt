@@ -90,7 +90,13 @@ private fun YallaApp() {
                 selectedGame?.name == "UNO Online" -> UnoOnlineScreen(onBack = {
                     selectedGame = Game("UNO", "أونو", "Cards", "2–10 players", "🟨", "Match colors and numbers")
                 })
-                selectedGame?.name == "Chess" -> ChessScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "Chess" -> ChessScreen(
+                    onBack = { selectedGame = null },
+                    onOnline = { selectedGame = Game("Chess Online", "شطرنج أونلاين", "Online", "2 players", "♟️", "Play across two phones") }
+                )
+                selectedGame?.name == "Chess Online" -> ChessOnlineScreen(onBack = {
+                    selectedGame = Game("Chess", "شطرنج", "Board & Tiles", "2 players", "♟️", "Classic strategy")
+                })
                 selectedGame?.name == "Ludo" -> LudoScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "Tarneeb" -> TarneebScreen(
                     onBack = { selectedGame = null },
