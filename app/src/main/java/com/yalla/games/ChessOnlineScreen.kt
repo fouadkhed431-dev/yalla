@@ -85,7 +85,11 @@ fun ChessOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
     var roomName by remember { mutableStateOf("Yalla Chess") }
     var rooms by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
-    var status by remember { mutableStateOf("استضف مباراة أو ابحث عن غرفة على نفس Wi‑Fi أو Hotspot.") }
+    var status by remember {
+        mutableStateOf(if (savedMatches.getString("chess_state", null) != null)
+            "تم العثور على مباراة محفوظة. أنشئ غرفة جديدة لاستكمالها."
+        else "استضف مباراة أو ابحث عن غرفة على نفس Wi‑Fi أو Hotspot.")
+    }
     var connected by remember { mutableStateOf(false) }
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
