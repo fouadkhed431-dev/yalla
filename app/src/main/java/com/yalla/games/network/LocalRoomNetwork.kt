@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Local Wi-Fi / hotspot transport for Yalla rooms.
@@ -43,6 +44,7 @@ class LocalRoomNetwork(
     private val nsd = appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
     private val executor: ExecutorService = Executors.newCachedThreadPool()
     private val closed = AtomicBoolean(false)
+    private val clientGeneration = AtomicInteger(0)
     private val clients = ConcurrentHashMap<String, Socket>()
     private val writers = ConcurrentHashMap<String, BufferedWriter>()
     private val discovered = ConcurrentHashMap<String, NsdServiceInfo>()
@@ -151,13 +153,16 @@ class LocalRoomNetwork(
     fun joinRoom(host: String, port: Int) {
         check(!closed.get()) { "Room network is closed" }
         intentionalClientDisconnect = false
+        val attemptGeneration = clientGeneration.incrementAndGet()
         executor.execute {
             try {
                 val socket = Socket()
                 socket.tcpNoDelay = true
                 socket.keepAlive = true
                 socket.connect(java.net.InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-                if (closed.get() || intentionalClientDisconnect) {
+                if (closed.get() || intentionalClientDisconnect ||
+                    clientGeneration.get() != attemptGeneration
+                ) {
                     socket.close()
                     return@execute
                 }
@@ -165,9 +170,11 @@ class LocalRoomNetwork(
                 clientWriter = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
                 listener.onConnected(false)
                 writePacket(clientWriter!!, localPlayerId, "join", JSONObject().put("playerId", localPlayerId).toString())
-                readLoop(socket, localPlayerId, false)
+                readLoop(socket, localPlayerId, false, attemptGeneration)
             } catch (e: Exception) {
-                if (!closed.get() && !intentionalClientDisconnect) listener.onError("تعذر الانضمام للغرفة: ${e.message ?: "connection failed"}")
+                if (!closed.get() && !intentionalClientDisconnect &&
+                    clientGeneration.get() == attemptGeneration
+                ) listener.onError("تعذر الانضمام للغرفة: ${e.message ?: "connection failed"}")
             }
         }
     }
@@ -176,6 +183,7 @@ class LocalRoomNetwork(
     /** Close only this device's client connection while keeping discovery reusable. */
     fun disconnectFromRoom() {
         intentionalClientDisconnect = true
+        clientGeneration.incrementAndGet()
         val socket = clientSocket
         clientSocket = null
         clientWriter = null
@@ -236,7 +244,12 @@ class LocalRoomNetwork(
         }
     }
 
-    private fun readLoop(socket: Socket, senderId: String, hostSide: Boolean) {
+    private fun readLoop(
+        socket: Socket,
+        senderId: String,
+        hostSide: Boolean,
+        generation: Int? = null
+    ) {
         try {
             val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
             while (!closed.get() && !socket.isClosed) {
@@ -247,12 +260,12 @@ class LocalRoomNetwork(
                 val actualSender = if (hostSide) senderId else packet.optString("senderId", senderId)
                 listener.onPacket(actualSender, type, payload)
             }
-        } catch (e: Exception) {
-            if (!closed.get()) listener.onDisconnected(e.message ?: "connection lost")
+        } catch (_: Exception) {
+            // The finally block reports one disconnect event for client sockets.
         } finally {
             if (hostSide) {
                 disconnectClient(senderId)
-            } else {
+            } else if (clientSocket === socket && generation == clientGeneration.get()) {
                 clientSocket = null
                 clientWriter = null
                 if (!closed.get() && !intentionalClientDisconnect) {
