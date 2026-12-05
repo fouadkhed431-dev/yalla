@@ -6,9 +6,9 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 
 ### Playable offline games
 - **Dominoes:** classic double-six engine, 2–4 seats, seven tiles per player, draw/pass, legal endpoint placement and round scoring. The current screen is local pass-and-play.
-- **Basra:** two-player deal, matching-rank and sum captures, Jack sweep, Basra tracking and end-of-round scoring. The current screen is local pass-and-play.
+- **Basra:** 2-player or 4-player partnership deal, matching-rank and sum captures, Jack sweep, Basra tracking, last-capture collection and majority-card/team scoring. Local pass-and-play.
 - **Dama:** interactive 8×8 draughts board, mandatory captures, promotion and win detection. This is a basic draughts ruleset; flying kings and multi-capture chains are not yet implemented.
-- **UNO:** standard 108-card deck, color/number/action matching, wild color choice, reverse/skip/draw effects, basic Wild Draw Four restriction and three automated opponents. This is a local single-device mode, not online multiplayer.
+- **UNO:** standard 108-card deck, color/number/action matching, wild color choice, reverse/skip/draw effects, Wild Draw Four restriction, automated opponents, and correct draw-one-then-play-or-pass turn flow. This is a local single-device mode, not online multiplayer.
 - **Chess:** legal move validation, check/checkmate and stalemate, castling, en passant and automatic queen promotion. Local two-player pass-and-play; advanced draw rules (repetition/50-move/insufficient material) are not yet included.
 - **Tarneeb:** 4-player bidding, trump selection, follow-suit enforcement, trick winner and contract scoring to 31. Local hot-seat play.
 - **Rummy:** 2–4 players, two-deck deal with jokers, draw/discard turns, Ace-high/low sequences, sets and declaration validation. Local hot-seat play.
@@ -17,7 +17,7 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - **Tawla:** 24-point board, dice and doubles, bar entry, hits, blocked points and bearing off; legal move sequences enforce maximum dice usage and the higher-die rule when only one die can be used. Local play; match-level gammon/backgammon scoring and match score are not yet included.
 - **Trix:** four rotating kingdoms with five different contracts each (20 contracts per complete game), declaration phase for King/Queens doubles, follow-suit rules, contract penalties, Trix sequence finish-order scoring and cumulative scores. Local hot-seat play; double transfer scoring uses the selected implementation profile and should be checked against the house rules used by the players.
 - **400:** four-player partnerships, hearts always trump, individual bids and scores, rising minimum bids, contract scoring and victory at 41 with a positive partner. Uses the documented Jawaker-style scoring table.
-- **Ludo:** full 15×15 board UI for 2–4 players, base entry on six, exact home finish, safe squares, captures and extra turns. Local pass-and-play.
+- **Ludo:** full 15×15 board UI for 2–4 players, base entry on six, exact home finish, safe squares, captures, extra turns and the three-consecutive-sixes turn penalty. Local pass-and-play.
 
 ### Party games
 - Eight Egyptian party categories with team scoring and prompt/answer reveal.
