@@ -57,18 +57,28 @@ private fun ludoStateFromJson(json: JSONObject): LudoState {
 @Composable
 fun LudoOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
+    val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
+    val restoredLudoState = remember(savedMatches) {
+        runCatching { savedMatches.getString("ludo_state", null)?.let { ludoStateFromJson(JSONObject(it)) } }.getOrNull()
+    }
+    val restoredLudoPlayerIds = remember(savedMatches) {
+        runCatching {
+            val json = JSONObject(savedMatches.getString("ludo_player_ids", "{}") ?: "{}")
+            buildMap { json.keys().forEach { key -> put(key.toInt(), json.getString(key)) } }
+        }.getOrDefault(emptyMap())
+    }
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
     var roomName by remember { mutableStateOf("Yalla Ludo") }
-    var playerCount by remember { mutableIntStateOf(2) }
+    var playerCount by remember { mutableIntStateOf(restoredLudoState?.players?.size ?: 2) }
     var rooms by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
-    var status by remember { mutableStateOf("استضف مباراة أو ابحث عن غرفة على نفس Wi‑Fi أو Hotspot.") }
+    var status by remember { mutableStateOf(if (restoredLudoState != null) "تم العثور على مباراة لودو محفوظة. استضف غرفة جديدة لاستكمالها." else "استضف مباراة أو ابحث عن غرفة على نفس Wi‑Fi أو Hotspot.") }
     var connected by remember { mutableStateOf(false) }
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var clientSeats by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var hostState by remember { mutableStateOf<LudoState?>(null) }
+    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(restoredLudoPlayerIds) }
+    var hostState by remember { mutableStateOf<LudoState?>(restoredLudoState) }
     var publicState by remember { mutableStateOf<LudoState?>(null) }
     var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val wifiPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION
@@ -81,7 +91,15 @@ fun LudoOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
         if (context.checkSelfPermission(wifiPermission) == PackageManager.PERMISSION_GRANTED) action()
         else { pendingPermissionAction = action; permissionLauncher.launch(wifiPermission) }
     }
-    fun publish() { hostState?.let { network?.broadcast("ludo_public", ludoPublicJson(it)) } }
+    fun publish() {
+        hostState?.let {
+            val snapshot = ludoPublicJson(it)
+            val ids = JSONObject().apply { clientPlayerIds.forEach { (seat, playerId) -> put(seat.toString(), playerId) } }
+            savedMatches.edit().putString("ludo_state", snapshot)
+                .putString("ludo_player_ids", ids.toString()).apply()
+            network?.broadcast("ludo_public", snapshot)
+        }
+    }
     fun applyAction(player: Int, action: JSONObject) {
         val state = hostState ?: return
         if (state.winner != null || state.currentPlayer != player) return
@@ -123,7 +141,11 @@ fun LudoOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                             if (freeSeat == null) network?.sendToClient(senderId, "room_full", "الغرفة مكتملة")
                             else {
                                 clientSeats = clientSeats + (freeSeat to senderId)
-                                if (playerId.isNotBlank()) clientPlayerIds = clientPlayerIds + (freeSeat to playerId)
+                                if (playerId.isNotBlank()) {
+                                    clientPlayerIds = clientPlayerIds + (freeSeat to playerId)
+                                    val ids = JSONObject().apply { clientPlayerIds.forEach { (seatNo, stableId) -> put(seatNo.toString(), stableId) } }
+                                    savedMatches.edit().putString("ludo_player_ids", ids.toString()).apply()
+                                }
                                 network?.sendToClient(senderId, "ludo_seat", freeSeat.toString())
                                 if (hostState != null) {
                                     publish()
