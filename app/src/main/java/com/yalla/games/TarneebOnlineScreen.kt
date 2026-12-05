@@ -369,12 +369,14 @@ fun TarneebOnlineScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                    if (isMyTurn && displayState.phase == TarneebPhase.PLAYING && displayState.trump != null) {
+                    if (displayState.phase == TarneebPhase.BIDDING ||
+                        (displayState.phase == TarneebPhase.PLAYING && displayState.trump != null)) {
                         Text("أوراقك (${ownHand.size})", color = Color.White)
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             ownHand.forEach { card ->
                                 val red = card.suit == TarneebSuit.HEARTS || card.suit == TarneebSuit.DIAMONDS
-                                Button(onClick = { selectedCardId = card.id },
+                                Button(onClick = { if (isMyTurn && displayState.phase == TarneebPhase.PLAYING) selectedCardId = card.id },
+                                    enabled = isMyTurn && displayState.phase == TarneebPhase.PLAYING,
                                     colors = ButtonDefaults.buttonColors(containerColor = if (selectedCardId == card.id) TarneebOnlineGold else Color(0xFFF2EBDD),
                                         contentColor = if (red) Color(0xFFB52D3A) else Color(0xFF20232B)),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)) {
@@ -382,6 +384,8 @@ fun TarneebOnlineScreen(onBack: () -> Unit) {
                                 }
                             }
                         }
+                    }
+                    if (isMyTurn && displayState.phase == TarneebPhase.PLAYING && displayState.trump != null) {
                         Button(onClick = {
                             selectedCard?.let { card ->
                                 val a = JSONObject().put("action", "play").put("cardId", card.id)
