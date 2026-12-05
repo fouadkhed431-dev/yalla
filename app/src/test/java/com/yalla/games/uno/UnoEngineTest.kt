@@ -83,4 +83,11 @@ class UnoEngineTest {
         assertEquals(3, next.players[0].hand.size)
     }
 
+    @Test fun supportsMaximumTenPlayers() {
+        val s = UnoEngine.newGame((1..10).map { "P$it" }, 101)
+        assertEquals(10, s.players.size)
+        assertTrue(s.players.all { it.hand.size == 7 })
+        assertEquals(37, s.drawPile.size)
+    }
+
 }
