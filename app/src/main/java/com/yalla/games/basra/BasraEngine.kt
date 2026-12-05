@@ -45,6 +45,14 @@ object BasraEngine {
         )
     }
 
+    fun nextGame(previous: BasraState, seed: Long? = null): BasraState {
+        val next = newGame(previous.players.map { it.name }, seed)
+        return next.copy(
+            players = next.players.mapIndexed { i, player -> player.copy(score = previous.players[i].score) },
+            teamScores = previous.teamScores
+        )
+    }
+
     fun play(state: BasraState, card: PlayingCard): BasraResult {
         require(!state.finished)
         val player = state.currentPlayer
