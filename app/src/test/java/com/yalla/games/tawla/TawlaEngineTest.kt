@@ -50,29 +50,21 @@ class TawlaEngineTest {
     }
     @Test fun whiteOversizedBearOffRequiresNoCheckerOnHigherHomePoint() {
         val allowedBoard = MutableList(24) { 0 }.also { it[20] = 1 }
-        val allowed = TawlaEngine.roll(
-            TawlaState(points = allowedBoard, turn = TawlaSide.WHITE), 6, 1
-        )
+        val allowed = TawlaState(points = allowedBoard, turn = TawlaSide.WHITE, dice = listOf(6))
         assertTrue(TawlaEngine.legalMoves(allowed).any { it.from == 20 && it.to == null && it.die == 6 })
 
         val blockedBoard = MutableList(24) { 0 }.also { it[20] = 1; it[21] = 1 }
-        val blocked = TawlaEngine.roll(
-            TawlaState(points = blockedBoard, turn = TawlaSide.WHITE), 6, 1
-        )
+        val blocked = TawlaState(points = blockedBoard, turn = TawlaSide.WHITE, dice = listOf(6))
         assertFalse(TawlaEngine.legalMoves(blocked).any { it.from == 20 && it.to == null && it.die == 6 })
     }
 
     @Test fun blackOversizedBearOffRequiresNoCheckerOnHigherHomePoint() {
         val allowedBoard = MutableList(24) { 0 }.also { it[3] = -1 }
-        val allowed = TawlaEngine.roll(
-            TawlaState(points = allowedBoard, turn = TawlaSide.BLACK), 6, 1
-        )
+        val allowed = TawlaState(points = allowedBoard, turn = TawlaSide.BLACK, dice = listOf(6))
         assertTrue(TawlaEngine.legalMoves(allowed).any { it.from == 3 && it.to == null && it.die == 6 })
 
         val blockedBoard = MutableList(24) { 0 }.also { it[2] = -1; it[3] = -1 }
-        val blocked = TawlaEngine.roll(
-            TawlaState(points = blockedBoard, turn = TawlaSide.BLACK), 6, 1
-        )
+        val blocked = TawlaState(points = blockedBoard, turn = TawlaSide.BLACK, dice = listOf(6))
         assertFalse(TawlaEngine.legalMoves(blocked).any { it.from == 3 && it.to == null && it.die == 6 })
     }
 
