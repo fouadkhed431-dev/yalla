@@ -165,7 +165,12 @@ fun DominoesOnlineScreen(onBack: () -> Unit) {
                             val array = JSONArray(payload)
                             privateHand = List(array.length()) { decodeDominoTile(array.getJSONObject(it)) }
                         }
-                        "room_full" -> status = payload
+                        "room_full" -> {
+                            status = payload
+                            connected = false
+                            seat = -1
+                            network?.disconnectFromRoom()
+                        }
                     }
                 }
             }
@@ -173,7 +178,8 @@ fun DominoesOnlineScreen(onBack: () -> Unit) {
                 mainHandler.post {
                     if (isHost) {
                         hostClientId = null
-                        status = "انقطع اتصال اللاعب الآخر. يمكنك انتظار لاعب جديد أو بدء غرفة أخرى."
+                        hostState = null
+                        status = "انقطع اتصال اللاعب الآخر. انتظر لاعبًا جديدًا."
                     } else {
                         connected = false
                         seat = -1
