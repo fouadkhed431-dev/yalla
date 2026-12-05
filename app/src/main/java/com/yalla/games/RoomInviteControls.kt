@@ -51,7 +51,8 @@ fun RoomInviteControls(
     isHost: Boolean,
     hostAddress: String,
     port: Int,
-    onJoin: (String, Int) -> Unit
+    onJoin: (String, Int) -> Unit,
+    allowJoin: Boolean = true
 ) {
     val context = LocalContext.current
     var showQr by remember { mutableStateOf(false) }
@@ -129,7 +130,7 @@ fun RoomInviteControls(
                 dismissButton = { Row { TextButton(onClick = { copyInvite() }) { Text("نسخ بيانات الغرفة") }; TextButton(onClick = { showQr = false }) { Text("إغلاق") } } }
             )
         }
-    } else {
+    } else if (allowJoin) {
         OutlinedButton(onClick = {
             val activity = context as? Activity
             if (activity == null) scanMessage = "تعذر فتح الكاميرا من هذه الشاشة."
