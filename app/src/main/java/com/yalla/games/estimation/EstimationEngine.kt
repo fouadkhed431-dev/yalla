@@ -48,16 +48,16 @@ object EstimationEngine {
 
     fun bid(s: EstState, player: Int, value: Int): EstState {
         require(s.phase == EstPhase.BIDDING && player == s.currentPlayer)
-        require(value == -1 || value in 4..13) { "Choose dash or a bid from 4 to 13" }
+        require(value == -1 || value == 0 || value in 4..13) { "Choose dash or a bid from 4 to 13" }
         val bids = s.bids.toMutableList()
         bids[player] = value
         val next = (player + 1) % 4
         if (bids.any { it == null }) {
             return s.copy(bids = bids, currentPlayer = next, message = "Player ${next + 1}, choose your bid")
         }
-        val total = bids.filterNotNull().filter { it >= 0 }.sum()
+        val total = bids.filterNotNull().filter { it > 0 }.sum()
         require(total != 13) { "The total bids cannot equal 13. The last player must change their bid." }
-        val valid = bids.mapIndexedNotNull { index, bid -> if (bid != null && bid >= 0) index to bid else null }
+        val valid = bids.mapIndexedNotNull { index, bid -> if (bid != null && bid > 0) index to bid else null }
         val caller = valid.maxWithOrNull(compareBy<Pair<Int, Int>> { it.second }.thenBy { -((it.first - s.dealer + 4) % 4) })?.first
         return if (s.roundNumber <= 13 && caller != null) {
             s.copy(bids = bids, currentPlayer = caller, caller = caller, phase = EstPhase.SELECT_TRUMP,
