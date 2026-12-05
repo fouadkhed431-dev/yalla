@@ -87,9 +87,6 @@ object BasraEngine {
             val roundPoints = finalCaptured.mapIndexed { i, cards ->
                 cards.sumOf { it.points } + state.basras[i] * 10
             }.toMutableList()
-            val scores = state.players.mapIndexed { i, player ->
-                player.copy(score = player.score + roundPoints[i])
-            }
             val teamScores = state.teamScores.toMutableList()
             if (playerCount == 2) {
                 val counts = finalCaptured.map { it.size }
@@ -104,6 +101,9 @@ object BasraEngine {
                 else if (team1Cards > team0Cards) teamScores[1] += 3
                 teamScores[0] += roundPoints[0] + roundPoints[2]
                 teamScores[1] += roundPoints[1] + roundPoints[3]
+            }
+            val scores = state.players.mapIndexed { i, player ->
+                player.copy(score = player.score + roundPoints[i])
             }
             return state.copy(players = scores, table = emptyList(), captured = finalCaptured,
                 teamScores = teamScores, finished = true)
