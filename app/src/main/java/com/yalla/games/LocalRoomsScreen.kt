@@ -24,6 +24,7 @@ private data class OnlineGameEntry(
 )
 
 private val onlineGames = listOf(
+    OnlineGameEntry("Basra Online", "بصرة", "Basra LAN", "2 أو 4 هواتف", "🂡", "أوراق خاصة لكل لاعب وحساب نقاط موحد عبر المضيف"),
     OnlineGameEntry("Dominoes Online", "دومينو", "Dominoes LAN", "هاتفان · لاعبان", "🁣", "كل لاعب يرى قطعه فقط، والمضيف يتحقق من كل حركة"),
     OnlineGameEntry("UNO Online", "أونو", "UNO LAN", "2–4 هواتف", "🟨", "أوراق خاصة لكل لاعب ومزامنة اللعب والسحب"),
     OnlineGameEntry("Tarneeb Online", "طرنيب", "Tarneeb LAN", "4 هواتف · فريقان", "♠️", "مزايدة وحكم و13 ورقة خاصة بكل لاعب"),
