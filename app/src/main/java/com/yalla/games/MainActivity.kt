@@ -72,6 +72,7 @@ private fun YallaApp() {
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
             when {
+                selectedGame?.name == "Dominoes" -> DominoesScreen(onBack = { selectedGame = null })
                 selectedGame != null -> GameDetails(selectedGame!!, onBack = { selectedGame = null })
                 showParty -> PartyScreen(onBack = { showParty = false })
                 else -> HomeScreen(
