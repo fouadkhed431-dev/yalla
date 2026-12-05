@@ -89,7 +89,7 @@ private fun basraSuitSymbol(suit: Suit) = when (suit) {
 }
 
 @Composable
-fun BasraOnlineScreen(onBack: () -> Unit) {
+fun BasraOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
@@ -274,7 +274,8 @@ fun BasraOnlineScreen(onBack: () -> Unit) {
                         network?.joinRoom(host, roomPort)
                         status = "جاري الاتصال بالغرفة..."
                     }
-                )
+                
+                    allowJoin = roomMode != "CREATE",)
             }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF102B24), RoundedCornerShape(15.dp)).padding(14.dp),
@@ -287,19 +288,26 @@ fun BasraOnlineScreen(onBack: () -> Unit) {
                         FilterChip(selected = playerCount == 2, onClick = { playerCount = 2 }, label = { Text("لاعبان") })
                         FilterChip(selected = playerCount == 4, onClick = { playerCount = 4 }, label = { Text("4 لاعبين") })
                     }
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "JOIN") {
+Button(onClick = { withWifiPermission {
                         status = "جاري تشغيل الغرفة..."
                         network?.startHosting(roomName.ifBlank { "Yalla Basra" })
-                    } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
+                    } }, modifier = Modifier.fillMaxWidth())
+}
+ { Text("استضافة مباراة") }
                     Divider(color = Color.White.copy(alpha = .15f))
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "CREATE") {
+Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
                         network?.startDiscovery()
-                    } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A))) {
+                    } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A)))
+}
+ {
                         Text("البحث عن مباراة")
                     }
-                    rooms.forEach { room ->
+                    if (roomMode != "CREATE") {
+rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF1B3A30), RoundedCornerShape(10.dp)).padding(9.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -313,6 +321,8 @@ fun BasraOnlineScreen(onBack: () -> Unit) {
                             }) { Text("انضمام") }
                         }
                     }
+}
+
                 }
             } else {
                 Text(status, color = BasraLanGold, fontSize = 12.sp)
