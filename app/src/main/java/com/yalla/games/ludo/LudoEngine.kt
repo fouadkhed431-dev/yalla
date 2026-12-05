@@ -15,11 +15,12 @@ data class LudoState(
 data class LudoMove(val tokenIndex: Int, val from: Int, val to: Int, val captured: List<Pair<Int,Int>> = emptyList())
 
 object LudoEngine {
-    private val starts = listOf(0,13,26,39)
-    private val safe = setOf(0,8,13,21,26,34,39,47)
+    private val safeBase = setOf(0,8,13,21,26,34,39,47)
+    private fun startOf(player:Int,count:Int)=when(count){2->listOf(0,26)[player];3->listOf(0,17,34)[player];else->listOf(0,13,26,39)[player]}
+    private fun isSafe(position:Int,count:Int)=position in safeBase || (0 until count).any{startOf(it,count)==position}
     fun newGame(playerCount:Int=4):LudoState {
         require(playerCount in 2..4)
-        val colors=LudoColor.values().take(playerCount)
+        val colors=when(playerCount){2->listOf(LudoColor.RED,LudoColor.YELLOW);3->listOf(LudoColor.RED,LudoColor.GREEN,LudoColor.BLUE);else->LudoColor.values().toList()}
         return LudoState(colors.mapIndexed { i,c -> LudoPlayer("Player ${i+1}",c) })
     }
     fun roll(state:LudoState, value:Int):LudoState {
@@ -41,10 +42,10 @@ object LudoEngine {
             }
             val captures=mutableListOf<Pair<Int,Int>>()
             if(to<52) {
-                val global=(starts[state.currentPlayer]+to)%52
-                if(global !in safe) state.players.forEachIndexed { pi,op ->
+                val global=(startOf(state.currentPlayer,state.players.size)+to)%52
+                if(!isSafe(global,state.players.size)) state.players.forEachIndexed { pi,op ->
                     if(pi!=state.currentPlayer) op.tokens.forEachIndexed { ti,ot ->
-                        if(ot.progress in 0..51 && (starts[pi]+ot.progress)%52==global) captures += pi to ti
+                        if(ot.progress in 0..51 && (startOf(pi,state.players.size)+ot.progress)%52==global) captures += pi to ti
                     }
                 }
             }
