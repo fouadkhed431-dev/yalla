@@ -59,7 +59,8 @@ class UnoEngineTest {
         assertFalse(UnoEngine.canPlay(drawn, other))
         val drawnCard = drawn.players[0].hand.first { it.id == drawn.drawnCardId }
         if (UnoEngine.canPlay(drawn, drawnCard)) {
-            val played = UnoEngine.play(drawn, drawnCard)
+            val chosen = if (drawnCard.color == null) UnoColor.RED else null
+            val played = UnoEngine.play(drawn, drawnCard, chosen)
             assertNotEquals(drawn.currentPlayer, played.currentPlayer)
             assertNull(played.drawnCardId)
         } else {
