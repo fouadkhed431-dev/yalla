@@ -152,8 +152,10 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                 "play" -> {
                     val card = state.players[player].hand.firstOrNull { it.id == action.getInt("cardId") }
                         ?: error("Card not found in player's hand")
-                    val color = action.optString("color").takeIf { it.isNotBlank() && it != "null" }
-                        ?.let { UnoColor.valueOf(it) }
+                    val color = if (card.color == null) {
+                        action.optString("color").takeIf { it.isNotBlank() && it != "null" }
+                            ?.let { UnoColor.valueOf(it) }
+                    } else null
                     UnoEngine.play(state, card, color)
                 }
                 "draw" -> UnoEngine.draw(state)
