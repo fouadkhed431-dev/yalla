@@ -184,7 +184,7 @@ fun EstimationOnlineScreen(onBack: () -> Unit) {
                                     publish()
                                     status = "اكتمل عدد اللاعبين. بدأت مباراة الاستيميشن."
                                 } else {
-                                    network?.sendToClient(senderId, "est_wait", "في انتظار اكتمال اللاعبين: ${clientSeats.size + 1}/4")
+                                    network?.broadcast("est_wait", "في انتظار اكتمال اللاعبين: ${clientSeats.size + 1}/4")
                                     status = "انضم لاعب ${clientSeats.size + 1}/4"
                                 }
                             }
