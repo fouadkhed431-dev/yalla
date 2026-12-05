@@ -49,7 +49,7 @@ fun TarneebScreen(onBack:()->Unit){
                 }
             }
             Box(Modifier.fillMaxWidth().weight(1f).background(Color(0xFF173F35),RoundedCornerShape(18.dp)).padding(12.dp),contentAlignment=Alignment.Center){
-                Column(horizontalAlignment=Alignment.CenterVertically,verticalArrangement=Arrangement.spacedBy(12.dp)){
+                Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)){
                     Text("الحكم: ${state.trump?.let{ suitLabel(it) } ?: "لم يحدد"}",color=Color.White)
                     Text("العقد: ${state.contract}",color=Color.White)
                     state.trick.forEach{p->Text("لاعب ${p.player+1}: ${rankLabel(p.card.rank)}${suitLabel(p.card.suit)}",color=Color.White)}
