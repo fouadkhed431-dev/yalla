@@ -127,6 +127,8 @@ private fun YallaApp() {
                             "Dominoes Online" -> Game(key, "دومينو أونلاين", "Online", "2 players", "🁣", "Play across two phones")
                             "UNO Online" -> Game(key, "أونو أونلاين", "Online", "2–4 players", "🟨", "Play UNO across phones")
                             "Tarneeb Online" -> Game(key, "طرنيب أونلاين", "Online", "4 players", "♠️", "Play across four phones")
+                            "Dama Online" -> Game(key, "دامة أونلاين", "Online", "2 players", "⚫", "Play across two phones")
+                            "Chess Online" -> Game(key, "شطرنج أونلاين", "Online", "2 players", "♟️", "Play across two phones")
                             else -> Game("Estimation Online", "استيميشن أونلاين", "Online", "4 players", "🎴", "Play across four phones")
                         }
                     }
