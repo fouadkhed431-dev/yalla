@@ -55,6 +55,7 @@ fun RoomInviteControls(
 ) {
     val context = LocalContext.current
     var showQr by remember { mutableStateOf(false) }
+    var pastedInvite by remember { mutableStateOf("") }
     var manualHost by remember { mutableStateOf("") }
     var manualPort by remember { mutableStateOf("") }
     var scanMessage by remember { mutableStateOf("") }
@@ -142,7 +143,27 @@ fun RoomInviteControls(
                 scanner.launch(intent)
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("مسح QR للانضمام إلى غرفة") }
-        TextButton(onClick = { showManual = !showManual }) { Text("إدخال عنوان الغرفة يدويًا") }
+        OutlinedTextField(
+            value = pastedInvite,
+            onValueChange = { pastedInvite = it.take(256) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("الصق رمز الدعوة الذي أرسله المضيف") },
+            placeholder = { Text("YALLA_ROOM|1|Dominoes|192.168.x.x|port") },
+            singleLine = true
+        )
+        Button(
+            onClick = {
+                val decoded = YallaRoomInvite.decode(pastedInvite)
+                when {
+                    decoded == null -> scanMessage = "صيغة الدعوة غير صحيحة. اطلب من المضيف نسخ بيانات الغرفة مرة أخرى."
+                    decoded.game != gameKey -> scanMessage = "الدعوة تخص لعبة ${decoded.game}. افتح اللعبة المطابقة أولاً."
+                    else -> { scanMessage = "جاري الاتصال بالغرفة..."; onJoin(decoded.host, decoded.port) }
+                }
+            },
+            enabled = pastedInvite.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("الاتصال باستخدام رمز الدعوة") }
+        TextButton(onClick = { showManual = !showManual }) { Text("أو أدخل عنوان الغرفة يدويًا") }
         if (showManual) {
             OutlinedTextField(value = manualHost, onValueChange = { manualHost = it.take(64) },
                 modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("عنوان IP للمضيف") })
