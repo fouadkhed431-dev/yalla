@@ -90,4 +90,19 @@ class UnoEngineTest {
         assertEquals(37, s.drawPile.size)
     }
 
+    @Test fun onlyWildCardsCanChangeTheActiveColor() {
+        val card = UnoCard(UnoColor.RED, UnoKind.NUMBER, 3, 900)
+        val top = UnoCard(UnoColor.RED, UnoKind.NUMBER, 1, 901)
+        val state = UnoState(
+            players = listOf(UnoPlayer("A", listOf(card)), UnoPlayer("B", emptyList())),
+            drawPile = emptyList(),
+            discardPile = listOf(top),
+            activeColor = UnoColor.RED
+        )
+        try {
+            UnoEngine.play(state, card, UnoColor.BLUE)
+            fail("A normal card cannot choose a new color")
+        } catch (_: IllegalArgumentException) { }
+    }
+
 }
