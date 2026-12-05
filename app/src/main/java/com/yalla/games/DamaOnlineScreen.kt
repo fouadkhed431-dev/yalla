@@ -71,6 +71,7 @@ private fun damaStateFromJson(json: JSONObject): DamaState {
 @Composable
 fun DamaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
+    val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
     var roomName by remember { mutableStateOf("Yalla Dama") }
@@ -80,8 +81,12 @@ fun DamaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var hostClientId by remember { mutableStateOf<String?>(null) }
-    var remotePlayerStableId by remember { mutableStateOf<String?>(null) }
-    var hostState by remember { mutableStateOf<DamaState?>(null) }
+    var remotePlayerStableId by remember { mutableStateOf(savedMatches.getString("dama_remote_player", null)) }
+    var hostState by remember {
+        mutableStateOf(runCatching {
+            savedMatches.getString("dama_state", null)?.let { damaStateFromJson(JSONObject(it)) }
+        }.getOrNull())
+    }
     var publicState by remember { mutableStateOf<DamaState?>(null) }
     var selected by remember { mutableStateOf<DamaPosition?>(null) }
     var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -95,7 +100,14 @@ fun DamaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
         if (context.checkSelfPermission(wifiPermission) == PackageManager.PERMISSION_GRANTED) action()
         else { pendingPermissionAction = action; permissionLauncher.launch(wifiPermission) }
     }
-    fun publish() { hostState?.let { network?.broadcast("dama_public", damaPublicJson(it)) } }
+    fun publish() {
+        hostState?.let {
+            val snapshot = damaPublicJson(it)
+            savedMatches.edit().putString("dama_state", snapshot)
+                .putString("dama_remote_player", remotePlayerStableId).apply()
+            network?.broadcast("dama_public", snapshot)
+        }
+    }
     fun applyMove(player: Int, from: DamaPosition, to: DamaPosition) {
         val state = hostState ?: return
         val expected = if (player == 0) DamaSide.LIGHT else DamaSide.DARK
