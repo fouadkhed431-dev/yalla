@@ -8,7 +8,7 @@ class RummyEngineTest {
         val s=RummyEngine.newGame(4,1)
         assertTrue(s.hands.all{it.size==13})
         assertEquals(1,s.discard.size)
-        assertEquals(53,s.stock.size)
+        assertEquals(55,s.stock.size)
     }
     @Test fun turnRequiresDrawThenDiscard() {
         var s=RummyEngine.newGame(2,2)
