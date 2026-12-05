@@ -10,7 +10,8 @@ data class LudoState(
     val currentPlayer: Int = 0,
     val dice: Int? = null,
     val winner: Int? = null,
-    val message: String = "Roll the dice"
+    val message: String = "Roll the dice",
+    val consecutiveSixes: Int = 0
 )
 data class LudoMove(val tokenIndex: Int, val from: Int, val to: Int, val captured: List<Pair<Int,Int>> = emptyList())
 
@@ -26,8 +27,15 @@ object LudoEngine {
     fun roll(state:LudoState, value:Int):LudoState {
         require(value in 1..6)
         require(state.winner==null && state.dice==null)
-        val moves=legalMoves(state.copy(dice=value))
-        return state.copy(dice=value,message=if(moves.isEmpty()) "No legal move" else "Choose a token to move")
+        val consecutive = if (value == 6) state.consecutiveSixes + 1 else 0
+        if (consecutive >= 3) {
+            val next = (state.currentPlayer + 1) % state.players.size
+            return state.copy(currentPlayer = next, dice = null, consecutiveSixes = 0,
+                message = "Three sixes · turn forfeited · Player ${next + 1}")
+        }
+        val moves=legalMoves(state.copy(dice=value, consecutiveSixes=consecutive))
+        return state.copy(dice=value, consecutiveSixes=consecutive,
+            message=if(moves.isEmpty()) "No legal move" else "Choose a token to move")
     }
     fun legalMoves(state:LudoState):List<LudoMove> {
         val dice=state.dice ?: return emptyList()
