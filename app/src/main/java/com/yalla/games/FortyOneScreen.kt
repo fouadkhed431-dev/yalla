@@ -35,7 +35,7 @@ fun FortyOneScreen(onBack:()->Unit){
             Box(Modifier.fillMaxWidth().weight(1f).background(Color(0xFF173F35),RoundedCornerShape(18.dp)).padding(12.dp),contentAlignment=Alignment.Center){
                 Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
                     state.hands.forEachIndexed{i,h->Text("لاعب ${i+1}: ${if(state.phase==FortyOnePhase.ROUND_OVER)FortyOneEngine.score(h) else h.size} ${if(state.phase==FortyOnePhase.ROUND_OVER)"نقطة" else "ورقة"}",color=if(i==state.currentPlayer)Color(0xFFFFD36E)else Color.White)}
-                    if(state.winner!=null)Text("الفائز: لاعب ${state.winner+1}",color=Color.White,fontSize=23.sp)
+                    state.winner?.let { winnerIndex -> Text("الفائز: لاعب ${winnerIndex+1}",color=Color.White,fontSize=23.sp) }
                 }
             }
             Text("أوراق اللاعب الحالي",color=Color.White)
