@@ -75,7 +75,13 @@ private fun YallaApp() {
             when {
                 selectedGame?.name == "Dominoes" -> DominoesScreen(onBack = { selectedGame = null }, onOnline = { selectedGame = Game("Dominoes Online", "دومينو أونلاين", "Online", "2 players", "🁣", "Play across two phones") })
                 selectedGame?.name == "Dominoes Online" -> DominoesOnlineScreen(onBack = { selectedGame = Game("Dominoes", "دومينو", "Board & Tiles", "2–4 players", "🁣", "Classic tile matching") })
-                selectedGame?.name == "Dama" -> DamaScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "Dama" -> DamaScreen(
+                    onBack = { selectedGame = null },
+                    onOnline = { selectedGame = Game("Dama Online", "دامة أونلاين", "Online", "2 players", "⚫", "Play across two phones") }
+                )
+                selectedGame?.name == "Dama Online" -> DamaOnlineScreen(onBack = {
+                    selectedGame = Game("Dama", "دامة", "Board & Tiles", "2 players", "⚫", "Capture and strategy")
+                })
                 selectedGame?.name == "Basra" -> BasraScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "UNO" -> UnoScreen(
                     onBack = { selectedGame = null },
