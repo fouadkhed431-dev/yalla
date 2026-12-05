@@ -52,7 +52,7 @@ private fun tawlaStateFromJson(json: JSONObject): TawlaState {
 }
 
 @Composable
-fun TawlaOnlineScreen(onBack: () -> Unit) {
+fun TawlaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
@@ -209,26 +209,34 @@ fun TawlaOnlineScreen(onBack: () -> Unit) {
                         network?.joinRoom(host, roomPort)
                         status = "جاري الاتصال بالغرفة..."
                     }
-                )
+                
+                    allowJoin = roomMode != "CREATE",)
             }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(15.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     OutlinedTextField(value = roomName, onValueChange = { roomName = it.take(32) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("اسم الغرفة") })
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "JOIN") {
+Button(onClick = { withWifiPermission {
                         status = "جاري تشغيل الغرفة..."
                         network?.startHosting(roomName.ifBlank { "Yalla Tawla" })
-                    } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
+                    } }, modifier = Modifier.fillMaxWidth())
+}
+ { Text("استضافة مباراة") }
                     Divider(color = Color.White.copy(alpha = .15f))
-                    Button(onClick = { withWifiPermission {
+                    if (roomMode != "CREATE") {
+Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
                         network?.startDiscovery()
-                    } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A))) {
+                    } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF253A4A)))
+}
+ {
                         Text("البحث عن مباراة")
                     }
-                    rooms.forEach { room ->
+                    if (roomMode != "CREATE") {
+rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF173F35), RoundedCornerShape(10.dp)).padding(9.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -242,6 +250,8 @@ fun TawlaOnlineScreen(onBack: () -> Unit) {
                             }) { Text("انضمام") }
                         }
                     }
+}
+
                 }
             } else if (state == null) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
