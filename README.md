@@ -13,6 +13,7 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - **Tarneeb:** 4-player bidding, trump selection, follow-suit enforcement, trick winner and contract scoring to 31. Local hot-seat play.
 - **Rummy:** 2–4 players, two-deck deal with jokers, draw/discard turns, Ace-high/low sequences, sets and declaration validation. Local hot-seat play.
 - **Estimation:** 4-player trick-taking, estimates from 0–13, follow-suit rules and exact-bid scoring. Local hot-seat play.
+- **41:** 2–4 players, four-card hands, Ace/face-card values, same-suit total scoring, draw/discard and knock. This is the current simple 41 ruleset and may need regional rule refinements.
 - **Ludo:** 2–4 players, base entry on six, exact home finish, safe squares, captures and extra turns. Local pass-and-play; the current UI is a functional move/turn interface rather than a finished illustrated Ludo board.
 
 ### Party games
@@ -27,7 +28,7 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 ## Catalog
 Basra, Trix, 400, 41, Tawla, Dominoes, Ludo, UNO, Dama, Chess, Basra, Tarneeb, Rummy, Estimation, plus Egyptian party games.
 
-The remaining catalog entries still awaiting full game engines and screens are Trix, 400, 41 and Tawla. All implemented games currently run locally on one device; cross-phone multiplayer integration is still in progress.
+The remaining catalog entries still awaiting full game engines and screens are Trix, 400 and Tawla. All implemented games currently run locally on one device; cross-phone multiplayer integration is still in progress.
 
 ## Build
 - Android Gradle Plugin 8.7.3
