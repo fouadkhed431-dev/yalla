@@ -21,11 +21,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Night = Color(0xFF10131C)
-private val Panel = Color(0xFF1B2130)
-private val Panel2 = Color(0xFF252D40)
-private val Cyan = Color(0xFF45D6D0)
-private val Muted = Color(0xFF9BA7BA)
+private val Night = Color(0xFF090D18)
+private val Panel = Color(0xFF151D2C)
+private val Panel2 = Color(0xFF202B3D)
+private val Gold = Color(0xFFC69A48)
+private val GoldLight = Color(0xFFE0BD75)
+private val Muted = Color(0xFF9AA4B5)
 
 data class Game(
     val name: String,
@@ -61,6 +62,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun YallaApp() {
+    var showLanding by remember { mutableStateOf(true) }
     var selectedCategory by remember { mutableStateOf("All") }
     var query by remember { mutableStateOf("") }
     var selectedGame by remember { mutableStateOf<Game?>(null) }
@@ -68,11 +70,15 @@ private fun YallaApp() {
     var showRooms by remember { mutableStateOf(false) }
 
     MaterialTheme(colorScheme = darkColorScheme(
-        background = Night, surface = Panel, primary = Cyan,
+        background = Night, surface = Panel, primary = Gold,
         onBackground = Color.White, onSurface = Color.White
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
             when {
+                showLanding -> LandingScreen(
+                    onCreateRoom = { showLanding = false; showRooms = true },
+                    onJoinRoom = { showLanding = false; showRooms = true }
+                )
                 selectedGame?.name == "Dominoes" -> DominoesScreen(onBack = { selectedGame = null }, onOnline = { selectedGame = Game("Dominoes Online", "دومينو أونلاين", "Online", "2 players", "🁣", "Play across two phones") })
                 selectedGame?.name == "Dominoes Online" -> DominoesOnlineScreen(onBack = { selectedGame = Game("Dominoes", "دومينو", "Board & Tiles", "2–4 players", "🁣", "Classic tile matching") })
                 selectedGame?.name == "Dama" -> DamaScreen(
@@ -183,11 +189,11 @@ private fun HomeScreen(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("YALLA", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    Text("Play together. Anytime.", color = Muted, fontSize = 13.sp)
+                    Text("YALLA", color = GoldLight, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Text("PLAY FAIR  •  PLAY FRIENDLY  •  ENJOY TOGETHER", color = Muted, fontSize = 9.sp, letterSpacing = 0.6.sp)
                 }
                 Box(Modifier.size(46.dp).background(
-                    Brush.linearGradient(listOf(Cyan, Color(0xFF3575D5))), CircleShape
+                    Brush.linearGradient(listOf(Cyan, Color(0xFF8A642B))), CircleShape
                 ), contentAlignment = Alignment.Center) {
                     Text("Y", color = Night, fontSize = 25.sp, fontWeight = FontWeight.Black)
                 }
@@ -196,12 +202,12 @@ private fun HomeScreen(
         item {
             Column(
                 Modifier.fillMaxWidth()
-                    .background(Brush.linearGradient(listOf(Color(0xFF233B50), Color(0xFF24243A))), RoundedCornerShape(24.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF17243A), Color(0xFF0D1322))), RoundedCornerShape(24.dp))
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("اللعب أحلى مع الصحاب", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text("Your hall. Your friends. Your games.", color = Muted, fontSize = 13.sp)
+                Text("اللعب أحلى مع الصحاب", color = GoldLight, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("Play fair. Play friendly. Enjoy together.", color = Muted, fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onParty, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Night)) {
                         Text("ألعاب اللمة", fontWeight = FontWeight.Bold)
@@ -311,5 +317,56 @@ private fun PartyScreen(onBack: () -> Unit) {
             }
         }
         Text("Party game engines and question packs are planned for a later milestone.", color = Muted, fontSize = 12.sp)
+    }
+}
+
+
+@Composable
+private fun LandingScreen(onCreateRoom: () -> Unit, onJoinRoom: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF101A2B), Color(0xFF080B14), Color(0xFF090D18)))
+        ).padding(horizontal = 28.dp, vertical = 30.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            Box(
+                Modifier.size(154.dp)
+                    .background(Brush.linearGradient(listOf(Color(0xFF18243A), Color(0xFF0C1220))), RoundedCornerShape(38.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Y", color = GoldLight, fontSize = 112.sp, fontWeight = FontWeight.Black, lineHeight = 112.sp)
+            }
+            Spacer(Modifier.height(28.dp))
+            Text("YALLA", color = GoldLight, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+            Spacer(Modifier.height(10.dp))
+            Text("PLAY FAIR  •  PLAY FRIENDLY", color = Color(0xFFC6A66B), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
+            Text("ENJOY TOGETHER", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
+            Spacer(Modifier.height(54.dp))
+            Button(
+                onClick = onCreateRoom,
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF10131C))
+            ) {
+                Text("CREATE ROOM", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+            }
+            Spacer(Modifier.height(14.dp))
+            OutlinedButton(
+                onClick = onJoinRoom,
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.8f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight)
+            ) {
+                Text("JOIN ROOM", fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+            }
+            Spacer(Modifier.height(38.dp))
+            Text("GOOD GAMES. GOOD COMPANY.", color = Color(0xFF667184), fontSize = 10.sp, letterSpacing = 2.sp)
+        }
     }
 }
