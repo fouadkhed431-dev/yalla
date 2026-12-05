@@ -37,7 +37,8 @@ fun TarneebScreen(onBack:()->Unit){
             if(state.phase==TarneebPhase.BIDDING){
                 Text("المزايدة",color=Color.White)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                    (7..13).forEach{v->Button(onClick={state=TarneebEngine.bid(state,state.currentPlayer,v)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(0.dp)){Text("$v")}}
+                    val highestBid=state.bids.filterNotNull().maxOrNull()?:6
+                    (7..13).forEach{v->Button(onClick={state=TarneebEngine.bid(state,state.currentPlayer,v)},enabled=v>highestBid,modifier=Modifier.weight(1f),contentPadding=PaddingValues(0.dp)){Text("$v")}}
                 }
                 OutlinedButton(onClick={state=TarneebEngine.bid(state,state.currentPlayer,null)},modifier=Modifier.fillMaxWidth()){Text("تمرير")}
             }
