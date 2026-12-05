@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yalla.games.uno.*
+import kotlin.random.Random
 
 private fun unoColor(color: UnoColor?): Color = when (color) {
     UnoColor.RED -> Color(0xFFD94A4A)
@@ -72,7 +73,7 @@ fun UnoScreen(onBack: () -> Unit) {
                     val card = state.players[state.currentPlayer].hand.firstOrNull { it.id == selected }
                     if (state.currentPlayer == 0 && card != null && UnoEngine.canPlay(state, card)) {
                         if (card.kind == UnoKind.WILD || card.kind == UnoKind.WILD_DRAW_FOUR) chooseWild = card
-                        else state = UnoEngine.play(state, card)
+                        else state = runUnoBots(UnoEngine.play(state, card))
                         selected = null
                     }
                 }, enabled = state.currentPlayer == 0 && selected != null && state.winner == null,
@@ -80,7 +81,7 @@ fun UnoScreen(onBack: () -> Unit) {
                     Text("العب")
                 }
                 OutlinedButton(onClick = {
-                    if (state.currentPlayer == 0 && state.winner == null) state = UnoEngine.draw(state)
+                    if (state.currentPlayer == 0 && state.winner == null) state = runUnoBots(UnoEngine.draw(state))
                     selected = null
                 }, enabled = state.currentPlayer == 0 && state.winner == null, modifier = Modifier.weight(1f)) { Text("اسحب") }
                 OutlinedButton(onClick = {
@@ -95,7 +96,7 @@ fun UnoScreen(onBack: () -> Unit) {
             text = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 UnoColor.values().forEach { color ->
                     Box(Modifier.size(48.dp).background(unoColor(color), RoundedCornerShape(12.dp)).clickable {
-                        state = UnoEngine.play(state, card, color); chooseWild = null
+                        state = runUnoBots(UnoEngine.play(state, card, color)); chooseWild = null
                     })
                 }
             } }, confirmButton = {})
@@ -111,4 +112,21 @@ private fun UnoCardFace(card: UnoCard, modifier: Modifier = Modifier, highlighte
             fontSize = 15.sp, fontWeight = FontWeight.Black)
         Text(card.color?.name?.take(1) ?: "★", color = Color.DarkGray, fontSize = 10.sp)
     }
+}
+
+private fun runUnoBots(start: UnoState): UnoState {
+    var game = start
+    var turns = 0
+    while (game.winner == null && game.currentPlayer != 0 && turns < 30) {
+        val hand = game.players[game.currentPlayer].hand
+        val playable = hand.firstOrNull { UnoEngine.canPlay(game, it) }
+        game = if (playable != null) {
+            val color = if (playable.color == null) UnoColor.values()[Random.nextInt(4)] else null
+            UnoEngine.play(game, playable, color)
+        } else {
+            UnoEngine.draw(game)
+        }
+        turns++
+    }
+    return game
 }
