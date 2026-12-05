@@ -16,6 +16,7 @@ import com.yalla.games.basra.*
 
 @Composable
 fun BasraScreen(onBack: () -> Unit) {
+    var playerCount by remember { mutableIntStateOf(2) }
     var state by remember { mutableStateOf(BasraEngine.newGame()) }
     var selected by remember { mutableStateOf<PlayingCard?>(null) }
     var message by remember { mutableStateOf("اختار كارت من إيدك.") }
@@ -26,10 +27,26 @@ fun BasraScreen(onBack: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = Color(0xFF10131C)) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("‹ رجوع", color = Color(0xFF45D6D0), modifier = Modifier.clickable(onClick = onBack))
-            Text("بصرة", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("أنت: " + state.players[0].score, color = Color.White)
-                Text("الخصم: " + state.players[1].score, color = Color.White)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("بصرة", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                (listOf(2, 4)).forEach { n ->
+                    FilterChip(selected = playerCount == n, onClick = {
+                        playerCount = n
+                        state = BasraEngine.newGame(if (n == 2) listOf("أنت", "صاحبك") else listOf("أنت", "شريكك", "خصم 1", "خصم 2"))
+                        selected = null
+                    }, label = { Text("$n") })
+                }
+            }
+            if (playerCount == 2) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("أنت: ${state.teamScores[0]}", color = Color.White)
+                    Text("الخصم: ${state.teamScores[1]}", color = Color.White)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("فريقك (1 + 3): ${state.teamScores[0]}", color = Color.White)
+                    Text("الفريق المنافس (2 + 4): ${state.teamScores[1]}", color = Color.White)
+                }
             }
             Text("الدور: " + current.name, color = Color(0xFF45D6D0))
             Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF174B3C), RoundedCornerShape(18.dp)).padding(12.dp),
@@ -71,7 +88,10 @@ fun BasraScreen(onBack: () -> Unit) {
             }
             if (state.finished) {
                 Text("انتهت الجولة", color = Color.White)
-                OutlinedButton(onClick = { state = BasraEngine.newGame(); selected = null }) { Text("لعبة جديدة") }
+                OutlinedButton(onClick = {
+                    state = BasraEngine.newGame(if (playerCount == 2) listOf("أنت", "صاحبك") else listOf("أنت", "شريكك", "خصم 1", "خصم 2"))
+                    selected = null
+                }) { Text("لعبة جديدة") }
             }
         }
     }
