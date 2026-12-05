@@ -74,7 +74,7 @@ fun RoomInviteControls(
     }
 
     fun openHotspotSettings() {
-        val candidates = listOf(Settings.ACTION_TETHER_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS)
+        val candidates = listOf("android.settings.TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS)
         for (action in candidates) {
             try { context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return }
             catch (_: Exception) { }
