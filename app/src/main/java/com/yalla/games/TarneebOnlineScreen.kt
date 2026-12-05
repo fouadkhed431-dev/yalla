@@ -311,17 +311,15 @@ fun TarneebOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
 Button(onClick = { withWifiPermission {
                         status = "جاري تشغيل الغرفة..."
                         network?.startHosting(roomName.ifBlank { "Yalla Tarneeb" })
-                    } }, modifier = Modifier.fillMaxWidth())
+                    } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
 }
- { Text("استضافة مباراة") }
                     if (roomMode != "CREATE") {
 Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
                         network?.startDiscovery()
-                    } }, modifier = Modifier.fillMaxWidth())
+                    } }, modifier = Modifier.fillMaxWidth()) { Text("البحث عن مباراة") }
 }
- { Text("البحث عن مباراة") }
                     if (roomMode != "CREATE") {
 rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF253246), RoundedCornerShape(9.dp)).padding(8.dp),
