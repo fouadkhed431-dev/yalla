@@ -4,6 +4,11 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TrixEngineTest {
+    private fun start(s0: TrixState): TrixState {
+        var s = s0
+        repeat(4) { s = TrixEngine.finishDeclarations(s, s.currentPlayer) }
+        return s
+    }
     @Test fun dealsThirteenCardsToFourPlayers() {
         val s = TrixEngine.newGame(seed = 1)
         assertTrue(s.hands.all { it.size == 13 })
@@ -11,7 +16,7 @@ class TrixEngineTest {
     }
 
     @Test fun trickContractsRequireFollowingSuit() {
-        var s = TrixEngine.newGame(TrixContract.QUEENS, 2)
+        var s = start(TrixEngine.newGame(TrixContract.QUEENS, 2))
         val lead = s.hands[0].first()
         s = TrixEngine.play(s, lead.id)
         val follow = TrixEngine.legalCards(s)
@@ -19,7 +24,7 @@ class TrixEngineTest {
     }
 
     @Test fun trixContractStartsWithJacks() {
-        val s = TrixEngine.newGame(TrixContract.TRIX, 3)
+        val s = start(TrixEngine.newGame(TrixContract.TRIX, 3))
         assertTrue(TrixEngine.legalCards(s).all { it.rank == 11 })
     }
 
@@ -27,12 +32,16 @@ class TrixEngineTest {
         val s0 = TrixEngine.newGame(TrixContract.QUEENS, 10)
         val owner = s0.hands.indexOfFirst { hand -> hand.any { it.rank == 12 } }
         val queen = s0.hands[owner].first { it.rank == 12 }
-        val s = TrixEngine.declareDouble(s0, owner, queen.id)
+        var s = s0
+        while (s.currentPlayer != owner) s = TrixEngine.finishDeclarations(s, s.currentPlayer)
+        s = TrixEngine.declareDouble(s, owner, queen.id)
         assertEquals(owner, s.doubledCards[queen.id])
-        val played = TrixEngine.play(s.copy(currentPlayer = owner), queen.id)
+        s = TrixEngine.finishDeclarations(s, owner)
+        while (s.phase == TrixPhase.DECLARATIONS) s = TrixEngine.finishDeclarations(s, s.currentPlayer)
+        assertEquals(TrixPhase.PLAYING, s.phase)
         try {
-            TrixEngine.declareDouble(played, owner, s0.hands[owner].first { it.rank != 12 }.id)
-            fail("Cannot double after the first card")
+            TrixEngine.declareDouble(s, owner, queen.id)
+            fail("Cannot double after declarations")
         } catch (_: IllegalArgumentException) { }
     }
 
