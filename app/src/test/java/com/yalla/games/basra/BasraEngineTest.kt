@@ -9,7 +9,7 @@ class BasraEngineTest {
         assertEquals(4, s.players[0].hand.size)
         assertEquals(4, s.players[1].hand.size)
         assertEquals(4, s.table.size)
-        assertEquals(44, s.deck.size)
+        assertEquals(40, s.deck.size)
     }
     @Test fun jackSweepsTheTable() {
         val s = BasraEngine.newGame(seed = 1)
