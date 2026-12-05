@@ -122,6 +122,7 @@ private fun YallaApp() {
                     selectedGame = Game("Estimation", "استيميشن", "Cards", "4 players", "🎴", "Bid, predict and win tricks")
                 })
                 selectedGame?.name == "41" -> FortyOneScreen(onBack = { selectedGame = null })
+                selectedGame?.name == "Tawla Online" -> TawlaOnlineScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "Tawla" -> TawlaScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "Trix" -> TrixScreen(onBack = { selectedGame = null })
                 selectedGame?.name == "400" -> FourHundredScreen(onBack = { selectedGame = null })
@@ -134,6 +135,7 @@ private fun YallaApp() {
                         selectedGame = when (key) {
                             "Basra Online" -> Game(key, "بصرة أونلاين", "Online", "2–4 players", "🂡", "Play across phones")
                             "Rummy Online" -> Game(key, "رامي أونلاين", "Online", "2–4 players", "♦️", "Play across phones")
+                            "Tawla Online" -> Game(key, "طاولة أونلاين", "Online", "2 players", "🎲", "Play across two phones")
                             "Dominoes Online" -> Game(key, "دومينو أونلاين", "Online", "2 players", "🁣", "Play across two phones")
                             "UNO Online" -> Game(key, "أونو أونلاين", "Online", "2–4 players", "🟨", "Play UNO across phones")
                             "Tarneeb Online" -> Game(key, "طرنيب أونلاين", "Online", "4 players", "♠️", "Play across four phones")
