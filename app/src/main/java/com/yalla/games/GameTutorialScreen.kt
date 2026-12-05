@@ -91,11 +91,67 @@ private fun tutorialSteps(game: String): List<DemoStep> {
     }
 }
 
+
+private data class TutorialQuiz(val question: String, val options: List<String>, val answer: Int)
+
+private fun tutorialQuiz(game: String, step: Int): TutorialQuiz {
+    val key = game.removeSuffix(" Online")
+    val items = when (key) {
+        "Dominoes" -> listOf(
+            TutorialQuiz("الطرف المفتوح 6؛ أي قطعة تصلح؟", listOf("2|4", "6|3", "1|1"), 1),
+            TutorialQuiz("أين تضع القطعة؟", listOf("تطابق طرفًا مفتوحًا", "في أي مكان", "فوق قطعة أخرى"), 0),
+            TutorialQuiz("متى تمرّر؟", listOf("عندما لا توجد حركة قانونية", "بعد كل دور", "متى تشاء"), 0))
+        "UNO" -> listOf(
+            TutorialQuiz("على الطاولة أحمر 5؛ ماذا يمكنك لعبه؟", listOf("أزرق 2", "أحمر 9", "أخضر 1"), 1),
+            TutorialQuiz("ماذا تفعل بطاقة تغيير اللون؟", listOf("تختار اللون التالي", "تنهي اللعبة", "تعيد التوزيع"), 0),
+            TutorialQuiz("متى تعلن UNO؟", listOf("عندما يتبقى كارت واحد", "عند السحب", "بداية الجولة"), 0))
+        "Chess" -> listOf(
+            TutorialQuiz("أي قطعة تتحرك على شكل L؟", listOf("الفيل", "الحصان", "الرخ"), 1),
+            TutorialQuiz("ماذا تفعل إذا أصبح ملكك في كش؟", listOf("تزيل التهديد", "تتجاهله", "تحرك بيدقًا عشوائيًا"), 0),
+            TutorialQuiz("ما الذي ينهي المباراة بالفوز؟", listOf("كش مات", "أخذ أي بيدق", "تحريك الملك مرتين"), 0))
+        "Basra" -> listOf(
+            TutorialQuiz("أي ورقة تلتقط أوراق الطاولة في القواعد الشائعة؟", listOf("الولد J", "الآس فقط", "أي ورقة سوداء"), 0),
+            TutorialQuiz("متى تلتقط مجموعة أوراق؟", listOf("عندما يساوي مجموعها قيمة ورقتك", "عندما تتشابه ألوانها", "دائمًا"), 0),
+            TutorialQuiz("ما الذي يجب مراقبته؟", listOf("فرص البصرة للخصم", "لون ظهر الورق", "ترتيب المقاعد"), 0))
+        "Tarneeb", "Estimation", "400", "41" -> listOf(
+            TutorialQuiz("ماذا تعني المزايدة؟", listOf("عدد اللمات المتوقع", "عدد الأوراق", "لون الحكم"), 0),
+            TutorialQuiz("إذا بدأت اللمة بنوع تملكه؟", listOf("تتبع النوع", "تلعب أي نوع", "تمرّر تلقائيًا"), 0),
+            TutorialQuiz("ما المهم بعد اللمة؟", listOf("مقارنة اللمات بالعقد", "إعادة خلط ورقة", "تغيير المقاعد"), 0))
+        "Trix" -> listOf(
+            TutorialQuiz("هل يختلف هدف كل عقد في تريكس؟", listOf("نعم", "لا"), 0),
+            TutorialQuiz("في عقد اللمات السلبية، ماذا تتجنب؟", listOf("الفوز باللمة", "متابعة النوع", "النظر للأوراق"), 0),
+            TutorialQuiz("متى تكتمل المملكة؟", listOf("بعد تنفيذ العقود", "بعد أول دور", "عند سحب ورقة"), 0))
+        "Rummy" -> listOf(
+            TutorialQuiz("أي مجموعة صحيحة؟", listOf("7♥ 7♣ 7♦", "2♥ 5♣ 9♦", "3♠ 3♥ 4♦"), 0),
+            TutorialQuiz("أي تسلسل صحيح؟", listOf("4♠ 5♠ 6♠", "4♠ 6♠ 8♠", "4♠ 5♥ 6♣"), 0),
+            TutorialQuiz("كيف تنهي دورك غالبًا؟", listOf("برمي ورقة", "بإخفاء الأوراق", "بتمرير الدور"), 0))
+        "Tawla" -> listOf(
+            TutorialQuiz("ماذا تفعل بحجر منفرد؟", listOf("تحاول حمايته", "تتركه دائمًا", "تخرجه فورًا"), 0),
+            TutorialQuiz("متى تضرب حجر الخصم؟", listOf("إذا كان منفردًا", "إذا كان محصنًا", "في أي نقطة"), 0),
+            TutorialQuiz("متى تبدأ إخراج الأحجار؟", listOf("بعد دخولها منطقتك", "بعد رمية واحدة", "بعد ضرب حجرين"), 0))
+        "Ludo" -> listOf(
+            TutorialQuiz("ما الرقم المطلوب عادةً لإخراج قطعة؟", listOf("1", "4", "6"), 2),
+            TutorialQuiz("ماذا يحدث عند الوقوف على قطعة خصم غير آمنة؟", listOf("تعود للبداية", "تفوز فورًا", "تتوقف اللعبة"), 0),
+            TutorialQuiz("كيف تفوز؟", listOf("إدخال كل قطعك للبيت", "إخراج قطعة واحدة", "جمع أكبر نرد"), 0))
+        "Dama" -> listOf(
+            TutorialQuiz("كيف تتحرك القطعة العادية؟", listOf("قطريًا", "أفقيًا فقط", "للخلف دائمًا"), 0),
+            TutorialQuiz("متى يمكن الأسر؟", listOf("فوق قطعة خصم إلى خانة فارغة", "فوق قطعة صديقة", "في أي وقت"), 0),
+            TutorialQuiz("ماذا يحدث عند بلوغ الصف الأخير؟", listOf("تترقى إلى ملك", "تخرج من اللعب", "تعود للبداية"), 0))
+        else -> listOf(
+            TutorialQuiz("ما أفضل أسلوب للعب؟", listOf("التفكير واحترام الدور", "اللعب دون تركيز", "تجاهل القواعد"), 0),
+            TutorialQuiz("ماذا تفعل قبل الحركة؟", listOf("تتأكد أنها قانونية", "تتخطى دورك", "تغير القواعد"), 0),
+            TutorialQuiz("ما روح Yalla؟", listOf("اللعب النظيف والمتعة", "التعصب والغضب", "إفساد اللعب"), 0))
+    }
+    return items[step.coerceIn(0, items.lastIndex)]
+}
+
 @Composable
 fun GameTutorialScreen(game: String, onBack: () -> Unit) {
     val steps = remember(game) { tutorialSteps(game) }
     var index by remember(game) { mutableIntStateOf(0) }
     val step = steps[index]
+    var selectedAnswer by remember(game, index) { mutableIntStateOf(-1) }
+    val quiz = remember(game, index) { tutorialQuiz(game, index) }
     Surface(Modifier.fillMaxSize(), color = Color(0xFF090D18)) {
         Column(
             Modifier.fillMaxSize().padding(20.dp),
@@ -122,6 +178,35 @@ fun GameTutorialScreen(game: String, onBack: () -> Unit) {
                 Divider(color = Color(0xFF344158))
                 Text("مثال", color = Color(0xFFE0BD75), fontWeight = FontWeight.Bold)
                 Text(step.example, color = Color(0xFFB9C3D2), fontSize = 14.sp, lineHeight = 22.sp)
+                Divider(color = Color(0xFF344158))
+                Text("اختبر فهمك", color = Color(0xFFE0BD75), fontWeight = FontWeight.Bold)
+                Text(quiz.question, color = Color.White, fontSize = 14.sp)
+                quiz.options.forEachIndexed { optionIndex, option ->
+                    val chosen = selectedAnswer == optionIndex
+                    val correct = selectedAnswer >= 0 && optionIndex == quiz.answer
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(
+                                if (correct) Color(0xFF214A3C)
+                                else if (chosen) Color(0xFF49313A) else Color(0xFF202B3D),
+                                RoundedCornerShape(10.dp)
+                            )
+                            .clickable { selectedAnswer = optionIndex }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(if (chosen) "●" else "○", color = Color(0xFFE0BD75))
+                        Spacer(Modifier.width(9.dp))
+                        Text(option, color = Color.White, fontSize = 13.sp)
+                    }
+                }
+                if (selectedAnswer >= 0) {
+                    Text(
+                        if (selectedAnswer == quiz.answer) "إجابة صحيحة — أحسنت!" else "إجابة غير صحيحة، حاول مرة أخرى.",
+                        color = if (selectedAnswer == quiz.answer) Color(0xFF8AD5AE) else Color(0xFFFFA0A0),
+                        fontSize = 12.sp
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 Text("PLAY FAIR • PLAY FRIENDLY", color = Color(0xFF78869B), fontSize = 10.sp, letterSpacing = 1.sp)
             }
