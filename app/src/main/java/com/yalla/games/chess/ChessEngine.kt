@@ -81,7 +81,7 @@ object ChessEngine {
     private fun attacks(s:ChessState, a:ChessSquare, z:ChessSquare, p:ChessPiece):Boolean {
         val dr=z.row-a.row; val dc=z.col-a.col
         return when(p.type) {
-            ChessType.PAWN -> dr == if(p.side==ChessSide.WHITE) -1 else 1 && kotlin.math.abs(dc)==1
+            ChessType.PAWN -> dr == (if(p.side==ChessSide.WHITE) -1 else 1) && kotlin.math.abs(dc)==1
             ChessType.KNIGHT -> kotlin.math.abs(dr)*kotlin.math.abs(dc)==2
             ChessType.KING -> maxOf(kotlin.math.abs(dr),kotlin.math.abs(dc))==1
             ChessType.BISHOP -> kotlin.math.abs(dr)==kotlin.math.abs(dc) && dr!=0 && clear(s.board,a,z)
