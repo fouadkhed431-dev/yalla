@@ -60,7 +60,7 @@ fun RoomInviteControls(
         if (hostAddress.isNotBlank() && port in 1..65535) YallaRoomInvite(gameKey, hostAddress, port) else null
     }
     val scanner = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val parsed = IntentIntegrator.parseActivityResult(result.resultCode, result.data)
+        val parsed = IntentIntegrator.parseActivityResult(IntentIntegrator.REQUEST_CODE, result.resultCode, result.data)
         val decoded = parsed?.contents?.let(YallaRoomInvite::decode)
         when {
             decoded == null -> scanMessage = "لم يتم العثور على رمز غرفة صالح."
