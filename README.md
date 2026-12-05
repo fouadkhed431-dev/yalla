@@ -8,7 +8,7 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 - **Dominoes:** classic double-six engine, 2–4 seats, seven tiles per player, draw/pass, legal endpoint placement and round scoring. The current screen is local pass-and-play.
 - **Basra:** 2-player or 4-player partnership deal, matching-rank and sum captures, Jack sweep, Basra tracking, last-capture collection and majority-card/team scoring. Local pass-and-play.
 - **Dama:** interactive 8×8 draughts board, mandatory captures, promotion and win detection. This is a basic draughts ruleset; flying kings and multi-capture chains are not yet implemented.
-- **UNO:** standard 108-card deck, color/number/action matching, wild color choice, reverse/skip/draw effects, Wild Draw Four restriction, automated opponents, and correct draw-one-then-play-or-pass turn flow. This is a local single-device mode, not online multiplayer.
+- **UNO:** standard 108-card deck, 2–10 local players, color/number/action matching, wild color choice, reverse/skip/draw effects, Wild Draw Four restriction, automated opponents, and correct draw-one-then-play-or-pass turn flow. A separate 2–4 player Wi-Fi mode is also available.
 - **Chess:** legal move validation, check/checkmate and stalemate, castling, en passant and automatic queen promotion. Local two-player pass-and-play; advanced draw rules (repetition/50-move/insufficient material) are not yet included.
 - **Tarneeb:** 4-player bidding, trump selection, follow-suit enforcement, trick winner and contract scoring to 31. Local hot-seat play.
 - **Rummy:** 2–4 players, two-deck deal with jokers, draw/discard turns, Ace-high/low sequences, sets and declaration validation. Local hot-seat play.
@@ -25,8 +25,8 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 
 ### Local network multiplayer
 - Android NSD discovery and TCP room transport are implemented in LocalRoomNetwork.
-- **Dominoes now has a two-phone LAN match mode:** create/discover/join a room, host-authoritative move validation, synchronized table/turn state, private per-player hand delivery, draw/pass and next-round flow.
-- The current Dominoes LAN mode supports one host and one guest (2 players). It has not yet been physically validated across two separate Android devices in this development session.
+- **Dominoes and UNO have host-authoritative LAN match modes:** create/discover/join a room, host-side action validation, synchronized public state, and private per-player hands. Dominoes supports 2 phones; UNO supports 2–4 phones and its draw/play/pass flow.
+- Dominoes currently supports one host and one guest (2 players); UNO supports one host and up to three guests (2–4 players). Neither mode has yet been physically validated across separate Android devices in this development session.
 - Reconnect recovery, host migration, room authentication and online integration for the other games are still pending.
 
 #### Trying Dominoes LAN mode
@@ -36,7 +36,7 @@ Yalla is a Kotlin + Jetpack Compose Android game collection designed around Egyp
 4. The host is player 1 and the guest is player 2. Each phone receives only its own seven tiles; the host validates moves and sends the updated public table.
 5. The host can start the next round after the previous round ends.
 
-The LAN mode is currently a two-player implementation. Device-to-device testing is still required; if room discovery fails on a router, try a phone hotspot with both devices connected to it.
+The Dominoes LAN mode is currently two-player; UNO LAN supports two to four players. Device-to-device testing is still required; if room discovery fails on a router, try a phone hotspot with all devices connected to it.
 
 ## Catalog
 Basra, Estimation, Tarneeb, Trix, Rummy, 400, 41, Dominoes, Tawla, Ludo, Dama, Chess, UNO, plus Egyptian party games.
