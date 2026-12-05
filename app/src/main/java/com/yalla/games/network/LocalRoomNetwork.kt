@@ -154,6 +154,10 @@ class LocalRoomNetwork(
         check(!closed.get()) { "Room network is closed" }
         intentionalClientDisconnect = false
         val attemptGeneration = clientGeneration.incrementAndGet()
+        val previousSocket = clientSocket
+        clientSocket = null
+        clientWriter = null
+        try { previousSocket?.close() } catch (_: Exception) {}
         executor.execute {
             try {
                 val socket = Socket()
