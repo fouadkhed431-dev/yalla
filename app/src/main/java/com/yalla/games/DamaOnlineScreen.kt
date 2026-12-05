@@ -69,7 +69,7 @@ private fun damaStateFromJson(json: JSONObject): DamaState {
 }
 
 @Composable
-fun DamaOnlineScreen(onBack: () -> Unit) {
+fun DamaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
@@ -199,24 +199,34 @@ fun DamaOnlineScreen(onBack: () -> Unit) {
                         network?.joinRoom(host, roomPort)
                         status = "جاري الاتصال بالغرفة..."
                     }
-                )
+                
+                    allowJoin = roomMode != "CREATE",)
             }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(15.dp)).padding(13.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = roomName, onValueChange = { roomName = it.take(28) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("اسم الغرفة") })
-                    Button(onClick = { withWifiPermission { status = "جاري تشغيل الغرفة..."; network?.startHosting(roomName.ifBlank { "Yalla Dama" }) } },
-                        modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
-                    Button(onClick = { withWifiPermission { rooms = emptyList(); status = "جاري البحث..."; network?.startDiscovery() } },
-                        modifier = Modifier.fillMaxWidth()) { Text("البحث عن مباراة") }
-                    rooms.forEach { room ->
+                    if (roomMode != "JOIN") {
+Button(onClick = { withWifiPermission { status = "جاري تشغيل الغرفة..."; network?.startHosting(roomName.ifBlank { "Yalla Dama" }) } },
+                        modifier = Modifier.fillMaxWidth())
+}
+ { Text("استضافة مباراة") }
+                    if (roomMode != "CREATE") {
+Button(onClick = { withWifiPermission { rooms = emptyList(); status = "جاري البحث..."; network?.startDiscovery() } },
+                        modifier = Modifier.fillMaxWidth())
+}
+ { Text("البحث عن مباراة") }
+                    if (roomMode != "CREATE") {
+rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF253246), RoundedCornerShape(9.dp)).padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) { Text(room.first, color = Color.White); Text(room.second, color = Color.LightGray, fontSize = 10.sp) }
                             TextButton(onClick = { network?.stopDiscovery(); network?.joinRoom(room.second, room.third); status = "جاري الاتصال..." }) { Text("انضمام") }
                         }
                     }
+}
+
                 }
             } else {
                 Text(status, color = Color(0xFFE6BD76), fontSize = 12.sp)
