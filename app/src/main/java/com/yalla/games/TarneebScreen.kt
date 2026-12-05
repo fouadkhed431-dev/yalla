@@ -26,7 +26,8 @@ fun TarneebScreen(onBack:()->Unit, onOnline:()->Unit = {}){
             Text("‹ رجوع",color=Color(0xFF45D6D0),modifier=Modifier.clickable(onClick=onBack))
             Row(verticalAlignment=Alignment.CenterVertically){
                 Column(Modifier.weight(1f)){Text("طرنيب",color=Color.White,fontSize=28.sp);Text("Tarneeb · 4 players · local",color=Color.LightGray,fontSize=12.sp)}
-                TextButton(onClick=onOnline){Text("أونلاين")}\n                TextButton(onClick={state=TarneebEngine.newGame()}){Text("جديدة")}
+                TextButton(onClick=onOnline){Text("أونلاين")}
+                TextButton(onClick={state=TarneebEngine.newGame()}){Text("جديدة")}
             }
             Text(state.message,color=Color(0xFF45D6D0))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
