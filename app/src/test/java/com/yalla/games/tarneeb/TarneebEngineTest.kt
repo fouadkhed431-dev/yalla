@@ -31,4 +31,15 @@ class TarneebEngineTest {
         val follow=s.hands[next].firstOrNull{it.suit==lead.suit}
         if(follow!=null) assertTrue(TarneebEngine.legalCards(s).all{it.suit==lead.suit})
     }
+    @Test fun allPassRotatesDealerAndPreservesTeamScores() {
+        var s = TarneebEngine.newGame(seed = 9, dealer = 2).copy(scores = listOf(12, 18))
+        repeat(4) {
+            s = TarneebEngine.bid(s, s.currentPlayer, null)
+        }
+        assertEquals(3, s.dealer)
+        assertEquals(0, s.currentPlayer)
+        assertEquals(listOf(12, 18), s.scores)
+        assertEquals(TarneebPhase.BIDDING, s.phase)
+    }
+
 }
