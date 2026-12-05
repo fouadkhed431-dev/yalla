@@ -1,0 +1,233 @@
+package com.yalla.games
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Night = Color(0xFF10131C)
+private val Panel = Color(0xFF1B2130)
+private val Panel2 = Color(0xFF252D40)
+private val Cyan = Color(0xFF45D6D0)
+private val Muted = Color(0xFF9BA7BA)
+
+data class Game(
+    val name: String,
+    val arabic: String,
+    val category: String,
+    val players: String,
+    val emoji: String,
+    val description: String
+)
+
+private val games = listOf(
+    Game("Basra", "بصرة", "Cards", "2–4 players", "🂡", "A classic Egyptian card game"),
+    Game("Estimation", "استيميشن", "Cards", "4 players", "🎴", "Bid, predict and win tricks"),
+    Game("Tarneeb", "طرنيب", "Cards", "4 players · 2 teams", "♠️", "Partnership trick-taking"),
+    Game("Trix", "تريكس", "Cards", "4 players", "🃏", "Contracts and changing objectives"),
+    Game("Rummy", "رامي", "Cards", "2–4 players", "♦️", "Build sets and sequences"),
+    Game("400", "أربعمية", "Cards", "4 players", "♥️", "Partnership card competition"),
+    Game("41", "واحد وأربعين", "Cards", "Configurable", "🂱", "A fast card challenge"),
+    Game("Dominoes", "دومينو", "Board & Tiles", "2–4 players", "🁣", "Classic tile matching"),
+    Game("Tawla", "طاولة", "Board & Tiles", "2 players", "🎲", "Backgammon-style strategy"),
+    Game("Ludo", "لودو", "Board & Tiles", "2–4 players", "🔴", "Race your tokens home"),
+    Game("Dama", "دامة", "Board & Tiles", "2 players", "⚫", "Capture and strategy"),
+    Game("Chess", "شطرنج", "Board & Tiles", "2 players", "♟️", "Classic strategy"),
+    Game("UNO", "أونو", "Cards", "2–10 players", "🟨", "Match colors and numbers")
+)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { YallaApp() }
+    }
+}
+
+@Composable
+private fun YallaApp() {
+    var selectedCategory by remember { mutableStateOf("All") }
+    var query by remember { mutableStateOf("") }
+    var selectedGame by remember { mutableStateOf<Game?>(null) }
+    var showParty by remember { mutableStateOf(false) }
+
+    MaterialTheme(colorScheme = darkColorScheme(
+        background = Night, surface = Panel, primary = Cyan,
+        onBackground = Color.White, onSurface = Color.White
+    )) {
+        Surface(Modifier.fillMaxSize(), color = Night) {
+            when {
+                selectedGame != null -> GameDetails(selectedGame!!, onBack = { selectedGame = null })
+                showParty -> PartyScreen(onBack = { showParty = false })
+                else -> HomeScreen(
+                    selectedCategory, { selectedCategory = it },
+                    query, { query = it }, { selectedGame = it }, { showParty = true }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    selectedCategory: String,
+    onCategory: (String) -> Unit,
+    query: String,
+    onQuery: (String) -> Unit,
+    onGame: (Game) -> Unit,
+    onParty: () -> Unit
+) {
+    val filtered = games.filter {
+        (selectedCategory == "All" || it.category == selectedCategory) &&
+            (it.name.contains(query, true) || it.arabic.contains(query, true))
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("YALLA", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Text("Play together. Anytime.", color = Muted, fontSize = 13.sp)
+                }
+                Box(Modifier.size(46.dp).background(
+                    Brush.linearGradient(listOf(Cyan, Color(0xFF3575D5))), CircleShape
+                ), contentAlignment = Alignment.Center) {
+                    Text("Y", color = Night, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
+        item {
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(Color(0xFF233B50), Color(0xFF24243A))), RoundedCornerShape(24.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("اللعب أحلى مع الصحاب", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("Your hall. Your friends. Your games.", color = Muted, fontSize = 13.sp)
+                Button(onClick = onParty, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Night)) {
+                    Text("Explore party games", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        item {
+            OutlinedTextField(
+                value = query, onValueChange = onQuery, modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Search games / ابحث عن لعبة", color = Muted) },
+                singleLine = true, shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Cyan, unfocusedBorderColor = Panel2,
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White
+                )
+            )
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("All", "Cards", "Board & Tiles").forEach { category ->
+                    FilterChip(
+                        selected = selectedCategory == category,
+                        onClick = { onCategory(category) },
+                        label = { Text(category) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Cyan, selectedLabelColor = Night, labelColor = Muted
+                        )
+                    )
+                }
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Game collection", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("${filtered.size} games", color = Muted, fontSize = 12.sp)
+            }
+        }
+        items(filtered) { game -> GameRow(game) { onGame(game) } }
+        item { Text("LOCAL MULTIPLAYER  •  WI-FI / HOTSPOT", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp) }
+    }
+}
+
+@Composable
+private fun GameRow(game: Game, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(Modifier.size(54.dp).background(Panel2, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
+            Text(game.emoji, fontSize = 27.sp)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(game.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(game.arabic, color = Cyan, fontSize = 13.sp)
+            Text(game.description, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(game.players, color = Muted, fontSize = 10.sp)
+            Text("›", color = Cyan, fontSize = 27.sp)
+        }
+    }
+}
+
+@Composable
+private fun GameDetails(game: Game, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Text("‹  Back", color = Cyan, modifier = Modifier.clickable(onClick = onBack), fontSize = 17.sp)
+        Spacer(Modifier.height(20.dp))
+        Text(game.emoji, fontSize = 58.sp)
+        Text(game.name, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(game.arabic, color = Cyan, fontSize = 20.sp)
+        Text(game.description, color = Muted, fontSize = 15.sp)
+        Text("Players: ${game.players}", color = Color.White)
+        Text("Game setup is coming in the next development milestone.", color = Muted)
+        Button(onClick = onBack, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Night)) {
+            Text("Back to games")
+        }
+    }
+}
+
+@Composable
+private fun PartyScreen(onBack: () -> Unit) {
+    val partyGames = listOf(
+        "خمن الفيلم" to "Guess the Egyptian movie",
+        "مين أنا؟" to "Who am I?",
+        "معلومات عامة" to "Egyptian and general trivia",
+        "ممنوع تقول" to "Describe without forbidden words",
+        "كمل المثل" to "Complete the Egyptian proverb",
+        "تمثيل وتخمين" to "Charades",
+        "خمن الأغنية" to "Guess the song",
+        "صح ولا غلط" to "True or false"
+    )
+    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("‹  Back", color = Cyan, modifier = Modifier.clickable(onClick = onBack), fontSize = 17.sp)
+        Text("لمة صحاب", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text("Egyptian party games", color = Muted)
+        partyGames.forEach { (ar, en) ->
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(16.dp)) {
+                Column {
+                    Text(ar, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(en, color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
+        Text("Party game engines and question packs are planned for a later milestone.", color = Muted, fontSize = 12.sp)
+    }
+}
