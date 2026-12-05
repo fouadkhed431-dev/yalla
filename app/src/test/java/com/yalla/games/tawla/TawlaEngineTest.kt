@@ -29,12 +29,15 @@ class TawlaEngineTest {
     }
 
     @Test fun mustUseBothDiceWhenASequenceAllowsIt() {
-        val board = MutableList(24) { 0 }.also { it[0] = 1; it[21] = -2 }
+        val board = MutableList(24) { 0 }.also { it[0] = 1 }
         val state = TawlaState(points = board, whiteBar = 1)
         val rolled = TawlaEngine.roll(state, 5, 2)
         val legal = TawlaEngine.legalMoves(rolled)
         assertTrue(legal.isNotEmpty())
         assertTrue(legal.all { it.die == 5 })
+        val afterFirst = TawlaEngine.play(rolled, legal.first())
+        assertEquals(listOf(2), afterFirst.dice)
+        assertTrue(TawlaEngine.legalMoves(afterFirst).isNotEmpty())
     }
 
     @Test fun mustUseHigherDieWhenOnlyOneCanBePlayed() {
