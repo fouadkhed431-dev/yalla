@@ -263,7 +263,6 @@ fun UnoOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                         val removedSeat = clientSeats.entries.firstOrNull { it.value == clientId }?.key
                         if (removedSeat != null) {
                             clientSeats = clientSeats - removedSeat
-                            network?.broadcast("uno_wait", "انقطع اتصال لاعب. المباراة محفوظة ويمكنه العودة بنفس الجهاز ورابط الغرفة.")
                             status = "انقطع لاعب. المباراة محفوظة؛ ننتظر عودته أو لاعبًا آخر."
                         }
                     }
