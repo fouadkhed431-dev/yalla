@@ -27,4 +27,16 @@ class LudoEngineTest {
         assertEquals(0,next.currentPlayer)
         assertNull(next.dice)
     }
+    @Test fun threeConsecutiveSixesForfeitTheTurn() {
+        var s = LudoEngine.newGame(2)
+        repeat(2) {
+            s = LudoEngine.move(LudoEngine.roll(s, 6), 0)
+            assertEquals(0, s.currentPlayer)
+        }
+        val third = LudoEngine.roll(s, 6)
+        assertEquals(1, third.currentPlayer)
+        assertNull(third.dice)
+        assertEquals(0, third.consecutiveSixes)
+    }
+
 }
