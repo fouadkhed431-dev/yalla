@@ -46,7 +46,10 @@ private fun decodeUnoCard(json: JSONObject) = UnoCard(
     number = if (json.isNull("number")) null else json.getInt("number"),
     id = json.getInt("id")
 )
-private fun unoHandJson(hand: List<UnoCard>) = JSONArray().apply { hand.forEach { put(encodeUnoCard(it)) } }.toString()
+private fun unoHandJson(hand: List<UnoCard>, drawnCardId: Int?) = JSONObject()
+    .put("cards", JSONArray().apply { hand.forEach { put(encodeUnoCard(it)) } })
+    .put("drawnCardId", drawnCardId ?: JSONObject.NULL)
+    .toString()
 private fun unoNames(count: Int) = (0 until count).map { if (it == 0) "المضيف" else "لاعب \${it + 1}" }
 
 private fun unoPublicJson(state: UnoState): String {
@@ -61,12 +64,11 @@ private fun unoPublicJson(state: UnoState): String {
         .put("direction", state.direction)
         .put("activeColor", state.activeColor?.name ?: JSONObject.NULL)
         .put("pendingDraw", state.pendingDraw)
-        .put("drawnCardId", state.drawnCardId ?: JSONObject.NULL)
         .put("winner", state.winner ?: JSONObject.NULL)
         .toString()
 }
 
-private fun buildUnoClientState(pub: JSONObject, hand: List<UnoCard>, seat: Int): UnoState {
+private fun buildUnoClientState(pub: JSONObject, hand: List<UnoCard>, seat: Int, drawnCardId: Int?): UnoState {
     val counts = pub.getJSONArray("counts")
     val names = pub.getJSONArray("names")
     val players = List(counts.length()) { index ->
@@ -87,7 +89,7 @@ private fun buildUnoClientState(pub: JSONObject, hand: List<UnoCard>, seat: Int)
         activeColor = activeColor,
         pendingDraw = pub.optInt("pendingDraw", 0),
         winner = if (pub.isNull("winner")) null else pub.getInt("winner"),
-        drawnCardId = if (pub.isNull("drawnCardId")) null else pub.getInt("drawnCardId")
+        drawnCardId = drawnCardId
     )
 }
 
@@ -107,6 +109,7 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
     var hostState by remember { mutableStateOf<UnoState?>(null) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<UnoCard>?>(null) }
+    var privateDrawnCardId by remember { mutableStateOf<Int?>(null) }
     var selected by remember { mutableStateOf<Int?>(null) }
     var chooseWild by remember { mutableStateOf<UnoCard?>(null) }
 
@@ -114,7 +117,10 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
         val state = hostState ?: return
         network?.broadcast("uno_public", unoPublicJson(state))
         clientSeats.forEach { (playerSeat, clientId) ->
-            network?.sendToClient(clientId, "uno_hand", unoHandJson(state.players[playerSeat].hand))
+            network?.sendToClient(clientId, "uno_hand", unoHandJson(
+                state.players[playerSeat].hand,
+                if (state.currentPlayer == playerSeat) state.drawnCardId else null
+            ))
         }
     }
 
@@ -196,12 +202,15 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                             selected = null
                         }
                         "uno_hand" -> {
-                            val array = JSONArray(payload)
+                            val packet = JSONObject(payload)
+                            val array = packet.getJSONArray("cards")
                             privateHand = List(array.length()) { decodeUnoCard(array.getJSONObject(it)) }
+                            privateDrawnCardId = if (packet.isNull("drawnCardId")) null else packet.getInt("drawnCardId")
                         }
                         "uno_wait" -> {
                             publicState = null
                             privateHand = null
+                            privateDrawnCardId = null
                             selected = null
                             status = payload
                         }
@@ -251,7 +260,7 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
     val displayState = if (isHost) hostState else {
         val pub = publicState
         val hand = privateHand
-        if (pub != null && hand != null && seat >= 0) buildUnoClientState(pub, hand, seat) else null
+        if (pub != null && hand != null && seat >= 0) buildUnoClientState(pub, hand, seat, privateDrawnCardId) else null
     }
     val ownSeat = if (isHost) 0 else seat
     val ownHand = displayState?.players?.getOrNull(ownSeat)?.hand.orEmpty()
