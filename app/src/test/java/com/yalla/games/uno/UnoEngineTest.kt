@@ -25,4 +25,29 @@ class UnoEngineTest {
         catch (_: IllegalArgumentException) { }
         assertEquals(UnoColor.RED, UnoEngine.play(state, wild, UnoColor.RED).activeColor)
     }
+    @Test fun reverseChangesDirectionAndSkipsInTwoPlayerGame() {
+        val reverse = UnoCard(UnoColor.RED, UnoKind.REVERSE, id = 999)
+        val state = UnoEngine.newGame(listOf("A","B"), 11).copy(
+            players = UnoEngine.newGame(listOf("A","B"), 11).players.toMutableList().also {
+                it[0] = it[0].copy(hand = listOf(reverse))
+            },
+            activeColor = UnoColor.RED
+        )
+        val next = UnoEngine.play(state, reverse)
+        assertEquals(0, next.currentPlayer)
+        assertEquals(-1, next.direction)
+    }
+
+    @Test fun wildDrawFourCannotBePlayedWhenMatchingColorIsHeld() {
+        val wildFour = UnoCard(null, UnoKind.WILD_DRAW_FOUR, id = 997)
+        val matching = UnoCard(UnoColor.BLUE, UnoKind.NUMBER, 3, 996)
+        val state = UnoEngine.newGame(listOf("A","B"), 12).copy(
+            players = UnoEngine.newGame(listOf("A","B"), 12).players.toMutableList().also {
+                it[0] = it[0].copy(hand = listOf(wildFour, matching))
+            },
+            activeColor = UnoColor.BLUE
+        )
+        assertFalse(UnoEngine.canPlay(state, wildFour))
+    }
+
 }
