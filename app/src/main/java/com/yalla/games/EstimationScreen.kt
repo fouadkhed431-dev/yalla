@@ -25,7 +25,7 @@ private fun estRank(r: Int) = when (r) { 11 -> "J"; 12 -> "Q"; 13 -> "K"; 14 -> 
 private fun estSuitName(s: EstSuit?) = s?.let { estSuit(it) } ?: "بلا حكم"
 
 @Composable
-fun EstimationScreen(onBack: () -> Unit) {
+fun EstimationScreen(onBack: () -> Unit, onOnline: () -> Unit = {}) {
     var state by remember { mutableStateOf(EstimationEngine.newGame()) }
     var warning by remember { mutableStateOf("") }
     Surface(Modifier.fillMaxSize(), color = Color(0xFF10131C)) {
@@ -36,7 +36,7 @@ fun EstimationScreen(onBack: () -> Unit) {
                     Text("استيميشن", color = Color.White, fontSize = 27.sp)
                     Text("18 جولة · 4 لاعبين · مزايدة وحكم متغير", color = Color.LightGray, fontSize = 11.sp)
                 }
-                TextButton(onClick = { state = EstimationEngine.newGame(); warning = "" }) { Text("لعبة جديدة") }
+                TextButton(onClick = onOnline) { Text("أونلاين") }\n                TextButton(onClick = { state = EstimationEngine.newGame(); warning = "" }) { Text("لعبة جديدة") }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("الجولة ${state.roundNumber}/18", color = Color(0xFFFFD36E))
