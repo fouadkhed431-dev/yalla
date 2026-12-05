@@ -218,6 +218,8 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                             status = payload
                             connected = false
                             seat = -1
+                            privateHand = null
+                            privateDrawnCardId = null
                             network?.disconnectFromRoom()
                         }
                     }
@@ -243,6 +245,7 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                         seat = -1
                         publicState = null
                         privateHand = null
+                        privateDrawnCardId = null
                         status = "انقطع الاتصال: $reason"
                     }
                 }
