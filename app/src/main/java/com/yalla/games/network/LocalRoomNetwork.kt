@@ -52,6 +52,8 @@ class LocalRoomNetwork(
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var clientSocket: Socket? = null
     @Volatile private var clientWriter: BufferedWriter? = null
+    @Volatile private var lastHost: String? = null
+    @Volatile private var lastPort: Int = -1
     @Volatile private var intentionalClientDisconnect = false
     @Volatile private var isHosting = false
     @Volatile private var serviceRegistered = false
@@ -175,6 +177,10 @@ class LocalRoomNetwork(
 
     fun joinRoom(host: String, port: Int) {
         check(!closed.get()) { "Room network is closed" }
+        require(host.isNotBlank() && host.length <= 255) { "Invalid room address" }
+        require(port in 1..65535) { "Invalid room port" }
+        lastHost = host.trim()
+        lastPort = port
         intentionalClientDisconnect = false
         val attemptGeneration = clientGeneration.incrementAndGet()
         val previousSocket = clientSocket
@@ -204,6 +210,20 @@ class LocalRoomNetwork(
                 ) listener.onError("تعذر الانضمام للغرفة: ${e.message ?: "connection failed"}")
             }
         }
+    }
+
+    /** Whether a previous client invitation is available for a manual retry. */
+    fun canReconnect(): Boolean = !closed.get() && !isHosting && !lastHost.isNullOrBlank() && lastPort in 1..65535
+
+    /** Retry the most recently used invitation. A host may assign a fresh seat/session. */
+    fun reconnect() {
+        val host = lastHost
+        val port = lastPort
+        if (host.isNullOrBlank() || port !in 1..65535) {
+            listener.onError("لا توجد دعوة سابقة لإعادة الاتصال بها")
+            return
+        }
+        joinRoom(host, port)
     }
 
     /** Send an action to the host. On the host, use broadcast() after validation. */
