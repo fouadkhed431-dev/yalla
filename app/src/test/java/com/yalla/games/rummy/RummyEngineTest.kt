@@ -24,7 +24,7 @@ class RummyEngineTest {
             RummyCard(RummySuit.HEARTS,5,4),RummyCard(RummySuit.HEARTS,6,5),RummyCard(RummySuit.HEARTS,7,6),
             RummyCard(RummySuit.SPADES,9,7),RummyCard(RummySuit.HEARTS,9,8),RummyCard(RummySuit.CLUBS,9,9),
             RummyCard(RummySuit.DIAMONDS,11,10),RummyCard(RummySuit.DIAMONDS,12,11),RummyCard(RummySuit.DIAMONDS,13,12),
-            RummyCard(RummySuit.SPADES,1,13)
+            RummyCard(RummySuit.DIAMONDS,1,13)
         )
         assertTrue(RummyEngine.isValidDeclaration(hand))
     }
