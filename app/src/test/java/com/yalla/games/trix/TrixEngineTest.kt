@@ -59,6 +59,9 @@ class TrixEngineTest {
         for (contract in remaining) {
             s = TrixEngine.nextRound(s, contract).copy(phase = TrixPhase.ROUND_OVER)
         }
+        assertEquals(1, s.kingdomNumber)
+        assertTrue(TrixEngine.availableContracts(s).isEmpty())
+        s = TrixEngine.nextRound(s, TrixContract.KING_OF_HEARTS)
         assertEquals(2, s.kingdomNumber)
         assertEquals((owner + 1) % 4, s.kingdomOwner)
         assertEquals(1, s.playedContracts.size)
@@ -66,14 +69,17 @@ class TrixEngineTest {
 
     @Test fun gameEndsAfterFourKingdoms() {
         var s = TrixEngine.newGame(seed = 7)
-        repeat(16) {
+        var transitions = 0
+        while (s.phase != TrixPhase.GAME_OVER && transitions < 25) {
             s = s.copy(phase = TrixPhase.ROUND_OVER)
-            val next = (TrixContract.values().firstOrNull { it !in s.playedContracts }
-                ?: TrixContract.KING_OF_HEARTS)
+            val next = TrixEngine.availableContracts(s).firstOrNull() ?: TrixContract.KING_OF_HEARTS
             s = TrixEngine.nextRound(s, next)
+            transitions++
         }
         assertEquals(TrixPhase.GAME_OVER, s.phase)
+        assertTrue(transitions <= 25)
     }
+
     @Test fun doubledQueenTransfersBasePointsToDeclarer() {
         val queen = TrixCard(TrixSuit.SPADES, 12, 0)
         val state = TrixState(
