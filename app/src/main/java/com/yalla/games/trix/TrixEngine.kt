@@ -38,9 +38,10 @@ object TrixEngine {
             TrixSuit.values().forEach { suit -> for (rank in 2..14) add(TrixCard(suit, rank, id++)) }
         }.let { if (seed == null) it.shuffled() else it.shuffled(Random(seed)) }
         val hands = List(4) { p -> deck.drop(p * 13).take(13) }
-        val owner = hands.indexOfFirst { hand -> hand.any { it.suit == TrixSuit.CLUBS && it.rank == 7 } }.coerceAtLeast(0)
-        return TrixState(hands = hands, contract = contract, scores = scores, kingdomOwner = owner,
-            currentPlayer = owner, openingPlayer = owner, phase = TrixPhase.DECLARATIONS,
+        val openingRank = if (contract == TrixContract.TRIX) 11 else 7
+        val openingPlayer = hands.indexOfFirst { hand -> hand.any { it.suit == TrixSuit.CLUBS && it.rank == openingRank } }.coerceAtLeast(0)
+        return TrixState(hands = hands, contract = contract, scores = scores, kingdomOwner = openingPlayer,
+            currentPlayer = openingPlayer, openingPlayer = openingPlayer, phase = TrixPhase.DECLARATIONS,
             message = "Player ${owner + 1} starts declarations")
     }
 
