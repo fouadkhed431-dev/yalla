@@ -88,8 +88,11 @@ fun BasraScreen(onBack: () -> Unit) {
             }
             if (state.finished) {
                 Text("انتهت الجولة", color = Color.White)
-                Button(onClick = { state = BasraEngine.nextGame(state); selected = null },
-                    modifier = Modifier.fillMaxWidth()) { Text("الجولة التالية مع الاحتفاظ بالنقاط") }
+                Button(onClick = {
+                    state = BasraEngine.nextGame(state)
+                    selected = null
+                    message = "بدأت جولة جديدة مع الاحتفاظ بإجمالي النقاط."
+                }, modifier = Modifier.fillMaxWidth()) { Text("الجولة التالية مع الاحتفاظ بالنقاط") }
                 OutlinedButton(onClick = {
                     state = BasraEngine.newGame(if (playerCount == 2) listOf("أنت", "صاحبك") else listOf("أنت", "شريكك", "خصم 1", "خصم 2"))
                     selected = null
