@@ -6,10 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,195 +25,98 @@ import com.yalla.games.dominoes.DominoState
 import com.yalla.games.dominoes.DominoTile
 import com.yalla.games.dominoes.EndSide
 
-private val TableBg = Color(0xFF071C19)
-private val Felt = Color(0xFF0D4638)
-private val FeltLight = Color(0xFF145744)
-private val Gold = Color(0xFFE7BD72)
-private val Ivory = Color(0xFFF4EBD8)
-private val Ink = Color(0xFF202A29)
-private val MutedText = Color(0xFFB7C9C1)
-private val PanelDark = Color(0xFF102A25)
+private val TableBg = Color(0xFF071713)
+private val Felt = Color(0xFF0D4938)
+private val FeltEdge = Color(0xFF1B654E)
+private val Gold = Color(0xFFE6BD76)
+private val Ivory = Color(0xFFF5EEDC)
+private val Ink = Color(0xFF202824)
+private val Muted = Color(0xFFB7C9C0)
+private val Panel = Color(0xFF102B24)
+private val Pip = Color(0xFF1C2823)
 
 @Composable
 fun DominoesScreen(onBack: () -> Unit) {
-    var state by remember { mutableStateOf(DominoesEngine.newGame(2)) }
-    var handVisible by remember { mutableStateOf(true) }
+    var playerCount by remember { mutableIntStateOf(2) }
+    var state by remember { mutableStateOf(DominoesEngine.newGame(playerCount)) }
     var selectedTileId by remember { mutableStateOf<Int?>(null) }
 
-    fun playTile(tile: DominoTile, side: EndSide) {
-        val player = state.currentPlayer
-        state = DominoesEngine.play(state, player, tile.id, side)
+    fun startNewGame(count: Int) {
+        playerCount = count
+        state = DominoesEngine.newGame(count)
         selectedTileId = null
-        if (!state.finished) handVisible = false
     }
+    fun playSelected(side: EndSide) {
+        val tile = state.hands[state.currentPlayer].firstOrNull { it.id == selectedTileId } ?: return
+        if (side !in DominoesEngine.legalSides(state, tile)) return
+        state = DominoesEngine.play(state, state.currentPlayer, tile.id, side)
+        selectedTileId = null
+    }
+
+    val selected = state.hands[state.currentPlayer].firstOrNull { it.id == selectedTileId }
+    val selectedLegal = selected?.let { DominoesEngine.legalSides(state, it) } ?: emptySet()
+    val hasMove = state.hands[state.currentPlayer].any { DominoesEngine.legalSides(state, it).isNotEmpty() }
 
     Surface(Modifier.fillMaxSize(), color = TableBg) {
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", color = Gold, fontSize = 30.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 10.dp))
+                Text("‹", color = Gold, fontSize = 30.sp, modifier = Modifier.clickable(onClick = onBack).padding(horizontal = 7.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("YALLA  /  TABLE", color = MutedText, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
-                    Text("دومينو", color = Ivory, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("YALLA  •  CLASSIC TABLE", color = Muted, fontSize = 9.sp, letterSpacing = 1.7.sp, fontWeight = FontWeight.Bold)
+                    Text("دومينو", color = Ivory, fontSize = 23.sp, fontWeight = FontWeight.Black)
                 }
-                Surface(color = PanelDark, shape = RoundedCornerShape(50.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .45f))) {
-                    Text("الجولة ١", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
-                }
-            }
-
-            PlayerSeat(
-                name = "اللاعب الثاني",
-                subtitle = if (state.currentPlayer == 1 && !state.finished) "دورك" else "الخصم",
-                count = state.hands.getOrNull(1)?.size ?: 0,
-                active = state.currentPlayer == 1 && !state.finished,
-                reverse = true
-            )
-
-            // The felt table is the visual focus; the chain scrolls horizontally as it grows.
-            Surface(
-                Modifier.fillMaxWidth().weight(1f),
-                color = Felt,
-                shape = RoundedCornerShape(28.dp),
-                border = androidx.compose.foundation.BorderStroke(2.dp, Gold.copy(alpha = .32f))
-            ) {
-                Box(Modifier.fillMaxSize().padding(12.dp)) {
-                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("طاولة اللعب", color = Ivory.copy(alpha = .85f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.weight(1f))
-                            Text("المتبقي في السحب: ${state.boneyard.size}", color = MutedText, fontSize = 11.sp)
-                        }
-                        if (state.chain.isEmpty()) {
-                            Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Text("◆", color = Gold, fontSize = 30.sp)
-                                Text("ابدأ أول قطعة", color = Ivory, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                Text("اختر الدومينو من يدك", color = MutedText, fontSize = 12.sp)
-                            }
-                        } else {
-                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    EndPill("الطرف الأيسر", state.leftEnd)
-                                    EndPill("الطرف الأيمن", state.rightEnd)
-                                }
-                                LazyRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    items(state.chain, key = { it.id }) { tile ->
-                                        DominoTileView(tile, compact = true)
-                                    }
-                                }
-                            }
-                        }
-                        if (state.finished) {
-                            Surface(color = Color(0xFF092C24), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("انتهت الجولة", color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                                    Text(state.message, color = Ivory, textAlign = TextAlign.Center, fontSize = 13.sp)
-                                    Button(
-                                        onClick = {
-                                            state = DominoesEngine.newGame(state.playerCount)
-                                            handVisible = true
-                                            selectedTileId = null
-                                        },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
-                                    ) { Text("جولة جديدة", fontWeight = FontWeight.Bold) }
-                                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("عدد اللاعبين", color = Muted, fontSize = 9.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(2, 4).forEach { count ->
+                            val active = playerCount == count
+                            Surface(color = if (active) Gold else Panel, shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.clickable { if (count != playerCount) startNewGame(count) }) {
+                                Text("$count", color = if (active) Ink else Ivory, fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                             }
                         }
                     }
                 }
             }
 
-            PlayerSeat(
-                name = "أنت",
-                subtitle = if (state.currentPlayer == 0 && !state.finished) "دورك الآن" else "انتظر دورك",
-                count = state.hands.getOrNull(0)?.size ?: 0,
-                active = state.currentPlayer == 0 && !state.finished
-            )
+            PlayerHand(1, state, selectedTileId, { if (state.currentPlayer == 1 && !state.finished) selectedTileId = it })
 
-            if (!state.finished && !handVisible) {
-                Surface(color = PanelDark, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (playerCount == 4) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    SidePlayerHand(3, state, selectedTileId, { if (state.currentPlayer == 3 && !state.finished) selectedTileId = it },
+                        Modifier.width(55.dp).fillMaxHeight())
+                    DominoTable(state, selected, selectedLegal, hasMove,
+                        { playSelected(it) },
+                        { state = DominoesEngine.draw(state, state.currentPlayer); selectedTileId = null },
+                        { state = DominoesEngine.pass(state, state.currentPlayer); selectedTileId = null },
+                        { startNewGame(playerCount) },
+                        Modifier.weight(1f).fillMaxHeight())
+                    SidePlayerHand(2, state, selectedTileId, { if (state.currentPlayer == 2 && !state.finished) selectedTileId = it },
+                        Modifier.width(55.dp).fillMaxHeight())
+                }
+            } else {
+                DominoTable(state, selected, selectedLegal, hasMove,
+                    { playSelected(it) },
+                    { state = DominoesEngine.draw(state, state.currentPlayer); selectedTileId = null },
+                    { state = DominoesEngine.pass(state, state.currentPlayer); selectedTileId = null },
+                    { startNewGame(playerCount) },
+                    Modifier.weight(1f).fillMaxWidth())
+            }
+
+            PlayerHand(0, state, selectedTileId, { if (state.currentPlayer == 0 && !state.finished) selectedTileId = it })
+
+            if (state.finished) {
+                Surface(color = Panel, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("مرّر الهاتف", color = Ivory, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text("سلّمه للاعب ${state.currentPlayer + 1}", color = MutedText, fontSize = 12.sp)
+                            Text("انتهت الجولة", color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(state.message, color = Ivory, fontSize = 11.sp)
                         }
-                        Button(onClick = { handVisible = true }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) {
-                            Text("استلم دوري")
-                        }
-                    }
-                }
-            } else if (!state.finished) {
-                Surface(color = PanelDark, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(if (state.currentPlayer == 0) "قطعك" else "قطع اللاعب الثاني", color = Ivory, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text(state.message, color = MutedText, fontSize = 11.sp)
-                            }
-                            Text("${state.hands[state.currentPlayer].size} قطع", color = Gold, fontSize = 12.sp)
-                        }
-                        if (state.currentPlayer == 0) {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
-                                items(state.hands[state.currentPlayer], key = { it.id }) { tile ->
-                                    val legal = DominoesEngine.legalSides(state, tile)
-                                    val selected = selectedTileId == tile.id
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Box {
-                                            DominoTileView(
-                                                tile,
-                                                compact = false,
-                                                modifier = Modifier
-                                                    .clickable {
-                                                        if (legal.size == 1) playTile(tile, legal.first())
-                                                        else if (legal.size > 1) selectedTileId = tile.id
-                                                        else selectedTileId = tile.id
-                                                    }
-                                                    .then(if (selected) Modifier.border(2.dp, Gold, RoundedCornerShape(9.dp)) else Modifier)
-                                            )
-                                        }
-                                        Text(
-                                            when {
-                                                legal.isEmpty() -> "غير متاحة"
-                                                legal.size == 2 -> "اختر الطرف"
-                                                else -> "العب"
-                                            },
-                                            color = if (legal.isEmpty()) MutedText.copy(alpha = .6f) else Gold,
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                            val selected = state.hands[state.currentPlayer].firstOrNull { it.id == selectedTileId }
-                            if (selected != null && DominoesEngine.legalSides(state, selected).size > 1) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { playTile(selected, EndSide.LEFT) }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink), modifier = Modifier.weight(1f)) { Text("الطرف الأيسر") }
-                                    Button(onClick = { playTile(selected, EndSide.RIGHT) }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink), modifier = Modifier.weight(1f)) { Text("الطرف الأيمن") }
-                                }
-                            }
-                            val hasMove = state.hands[state.currentPlayer].any { DominoesEngine.legalSides(state, it).isNotEmpty() }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (!hasMove && state.boneyard.isNotEmpty()) {
-                                    Button(onClick = { state = DominoesEngine.draw(state, state.currentPlayer) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("اسحب قطعة") }
-                                } else if (!hasMove && state.boneyard.isEmpty()) {
-                                    Button(
-                                        onClick = {
-                                            val player = state.currentPlayer
-                                            state = DominoesEngine.pass(state, player)
-                                            if (!state.finished) handVisible = false
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF42534D))
-                                    ) { Text("عدّي الدور") }
-                                }
-                            }
-                        } else {
-                            Text("بانتظار اللاعب الثاني", color = MutedText, fontSize = 13.sp)
+                        Button(onClick = { startNewGame(playerCount) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) {
+                            Text("جولة جديدة", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                     }
                 }
@@ -226,81 +126,193 @@ fun DominoesScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun PlayerSeat(name: String, subtitle: String, count: Int, active: Boolean, reverse: Boolean = false) {
-    Row(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (active) Color(0xFF173B31) else PanelDark)
-            .border(1.dp, if (active) Gold.copy(alpha = .8f) else Color.White.copy(alpha = .06f), RoundedCornerShape(18.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (reverse) Spacer(Modifier.weight(1f))
-        Box(Modifier.size(38.dp).background(if (active) Gold else Color(0xFF29423A), CircleShape), contentAlignment = Alignment.Center) {
-            Text(if (reverse) "٢" else "١", color = if (active) Ink else Ivory, fontWeight = FontWeight.Black, fontSize = 17.sp)
+private fun PlayerHand(player: Int, state: DominoState, selectedTileId: Int?, onSelect: (Int) -> Unit) {
+    val active = state.currentPlayer == player && !state.finished
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+        .background(if (active) Color(0xFF173B2E) else Panel)
+        .border(1.dp, if (active) Gold.copy(alpha = .8f) else Color.White.copy(alpha = .07f), RoundedCornerShape(12.dp))
+        .padding(horizontal = 5.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (player == 0) "أنت  •  اللاعب ١" else "اللاعب ٢",
+                color = if (active) Gold else Ivory, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text(if (active) "دورك الآن" else "$${state.hands[player].size} قطع",
+                color = if (active) Gold else Muted, fontSize = 9.sp)
         }
-        Column(Modifier.padding(horizontal = 10.dp).weight(1f)) {
-            Text(name, color = Ivory, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(subtitle, color = if (active) Gold else MutedText, fontSize = 11.sp)
-        }
-        Surface(color = Color.Black.copy(alpha = .18f), shape = RoundedCornerShape(10.dp)) {
-            Text("$count قطع", color = Ivory, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), fontSize = 11.sp)
-        }
-        if (!reverse) Spacer(Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun EndPill(label: String, value: Int?) {
-    Surface(color = Color.Black.copy(alpha = .18f), shape = RoundedCornerShape(50.dp)) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(label, color = MutedText, fontSize = 10.sp)
-            Text(value?.toString() ?: "—", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            state.hands[player].forEach { tile ->
+                DominoTileView(tile, true, true, selectedTileId == tile.id && active, active,
+                    { onSelect(tile.id) })
+            }
         }
     }
 }
 
 @Composable
-private fun DominoTileView(tile: DominoTile, compact: Boolean, modifier: Modifier = Modifier) {
-    val width = if (compact) 68.dp else 76.dp
-    val height = if (compact) 38.dp else 52.dp
-    Row(
-        modifier
-            .width(width).height(height)
-            .shadow(if (compact) 2.dp else 5.dp, RoundedCornerShape(8.dp))
-            .background(Ivory, RoundedCornerShape(8.dp))
-            .border(1.dp, Color(0xFFC9BFAE), RoundedCornerShape(8.dp))
-            .padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        PipHalf(tile.first, Modifier.weight(1f).fillMaxHeight())
-        Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 2.dp).background(Color(0xFF9A907F)))
-        PipHalf(tile.second, Modifier.weight(1f).fillMaxHeight())
+private fun SidePlayerHand(player: Int, state: DominoState, selectedTileId: Int?, onSelect: (Int) -> Unit, modifier: Modifier) {
+    val active = state.currentPlayer == player && !state.finished
+    Column(modifier.clip(RoundedCornerShape(11.dp))
+        .background(if (active) Color(0xFF173B2E) else Panel)
+        .border(1.dp, if (active) Gold.copy(alpha = .8f) else Color.White.copy(alpha = .07f), RoundedCornerShape(11.dp))
+        .padding(vertical = 5.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("لاعب $${player + 1}", color = if (active) Gold else Ivory, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        Text("$${state.hands[player].size}", color = Muted, fontSize = 9.sp)
+        state.hands[player].forEach { tile ->
+            DominoTileView(tile, false, true, selectedTileId == tile.id && active, active, { onSelect(tile.id) })
+        }
+    }
+}
+
+@Composable
+private fun DominoTable(
+    state: DominoState, selected: DominoTile?, legal: Set<EndSide>, hasMove: Boolean,
+    onPlace: (EndSide) -> Unit, onDraw: () -> Unit, onPass: () -> Unit,
+    onNewGame: () -> Unit, modifier: Modifier
+) {
+    Surface(modifier, color = Felt, shape = RoundedCornerShape(19.dp),
+        border = androidx.compose.foundation.BorderStroke(2.dp, Gold.copy(alpha = .38f)), shadowElevation = 7.dp) {
+        Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("طاولة اللعب", color = Ivory, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("السحب $${state.boneyard.size}", color = Muted, fontSize = 9.sp)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                EndValue("يسار", state.leftEnd)
+                EndValue("يمين", state.rightEnd)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                .background(Color(0xFF0A3B2E)).border(1.dp, FeltEdge, RoundedCornerShape(13.dp)),
+                contentAlignment = Alignment.Center) {
+                if (state.chain.isEmpty()) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("✦", color = Gold, fontSize = 27.sp)
+                        Text("ابدأ اللعب هنا", color = Ivory, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("اختر قطعة من يدك ثم اضغط هنا", color = Muted, fontSize = 9.sp, textAlign = TextAlign.Center)
+                        if (selected != null && EndSide.RIGHT in legal) {
+                            Button(onClick = { onPlace(EndSide.RIGHT) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) {
+                                Text("وضع القطعة المختارة")
+                            }
+                        }
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center) {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            state.chain.forEach { tile -> DominoTileView(tile, false, true, false, false, {}) }
+                        }
+                        Spacer(Modifier.height(9.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            PlaceTarget("ضع يساراً", selected != null && EndSide.LEFT in legal,
+                                Modifier.weight(1f)) { onPlace(EndSide.LEFT) }
+                            PlaceTarget("ضع يميناً", selected != null && EndSide.RIGHT in legal,
+                                Modifier.weight(1f)) { onPlace(EndSide.RIGHT) }
+                        }
+                    }
+                }
+            }
+            if (!state.finished) {
+                Text(when {
+                    selected != null && legal.isEmpty() -> "هذه القطعة لا تناسب أي طرف"
+                    selected != null -> "تم اختيار $${selected.first} | $${selected.second} — اختر مكان وضعها"
+                    !hasMove && state.boneyard.isNotEmpty() -> "لا توجد حركة متاحة — اسحب قطعة"
+                    !hasMove -> "لا توجد حركة — يمكنك تمرير الدور"
+                    else -> "دور اللاعب $${state.currentPlayer + 1} • اختر قطعة من جانبه"
+                }, color = if (selected != null && legal.isEmpty()) Color(0xFFFFC2A8) else Gold,
+                    fontSize = 9.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+                if (!hasMove) {
+                    if (state.boneyard.isNotEmpty()) {
+                        Button(onClick = onDraw, modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
+                            contentPadding = PaddingValues(5.dp)) { Text("اسحب قطعة", fontSize = 10.sp) }
+                    } else {
+                        Button(onClick = onPass, modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF40574D)),
+                            contentPadding = PaddingValues(5.dp)) { Text("تمرير الدور", fontSize = 10.sp) }
+                    }
+                }
+            } else {
+                Text(state.message, color = Gold, fontSize = 11.sp, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaceTarget(label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Surface(modifier.height(34.dp).clickable(enabled = enabled, onClick = onClick),
+        color = if (enabled) Gold else Color(0xFF153D31), shape = RoundedCornerShape(9.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) Ivory.copy(alpha = .45f) else FeltEdge)) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(label, color = if (enabled) Ink else Muted.copy(alpha = .55f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun EndValue(label: String, value: Int?) {
+    Surface(color = Color.Black.copy(alpha = .18f), shape = RoundedCornerShape(30.dp)) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = Muted, fontSize = 8.sp)
+            Text(value?.toString() ?: "—", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun DominoTileView(
+    tile: DominoTile, vertical: Boolean, small: Boolean,
+    selected: Boolean = false, enabled: Boolean = true, onClick: () -> Unit
+) {
+    val width = if (vertical) { if (small) 39.dp else 43.dp } else { if (small) 48.dp else 58.dp }
+    val height = if (vertical) { if (small) 57.dp else 64.dp } else { if (small) 29.dp else 35.dp }
+    val shape = RoundedCornerShape(6.dp)
+    Column(Modifier.width(width).height(height).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+        .shadow(if (selected) 7.dp else 2.dp, shape).background(Ivory, shape)
+        .border(if (selected) 2.dp else 1.dp, if (selected) Gold else Color(0xFFBDB39F), shape)
+        .padding(if (vertical) 3.dp else 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        if (vertical) {
+            PipHalf(tile.first, Modifier.weight(1f).fillMaxWidth())
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF9A907F)))
+            PipHalf(tile.second, Modifier.weight(1f).fillMaxWidth())
+        } else {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                PipHalf(tile.first, Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 2.dp).background(Color(0xFF9A907F)))
+                PipHalf(tile.second, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
     }
 }
 
 @Composable
 private fun PipHalf(value: Int, modifier: Modifier = Modifier) {
-    val pip = Color(0xFF202927)
-    Canvas(modifier.padding(3.dp)) {
+    Canvas(modifier.padding(2.dp)) {
         val w = size.width
         val h = size.height
-        val r = size.minDimension * .095f
+        val r = size.minDimension * .105f
         val left = w * .23f
-        val center = w * .5f
+        val centerX = w * .5f
         val right = w * .77f
         val top = h * .22f
-        val middle = h * .5f
+        val centerY = h * .5f
         val bottom = h * .78f
         val points = when (value) {
             0 -> emptyList()
-            1 -> listOf(Offset(center, middle))
+            1 -> listOf(Offset(centerX, centerY))
             2 -> listOf(Offset(left, top), Offset(right, bottom))
-            3 -> listOf(Offset(left, top), Offset(center, middle), Offset(right, bottom))
+            3 -> listOf(Offset(left, top), Offset(centerX, centerY), Offset(right, bottom))
             4 -> listOf(Offset(left, top), Offset(right, top), Offset(left, bottom), Offset(right, bottom))
-            5 -> listOf(Offset(left, top), Offset(right, top), Offset(center, middle), Offset(left, bottom), Offset(right, bottom))
-            else -> listOf(Offset(left, top), Offset(right, top), Offset(left, middle), Offset(right, middle), Offset(left, bottom), Offset(right, bottom))
+            5 -> listOf(Offset(left, top), Offset(right, top), Offset(centerX, centerY), Offset(left, bottom), Offset(right, bottom))
+            else -> listOf(Offset(left, top), Offset(right, top), Offset(left, centerY), Offset(right, centerY), Offset(left, bottom), Offset(right, bottom))
         }
-        points.forEach { drawCircle(pip, r, it) }
+        points.forEach { drawCircle(Pip, r, it) }
     }
 }
