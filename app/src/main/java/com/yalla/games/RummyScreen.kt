@@ -62,7 +62,7 @@ fun RummyScreen(onBack:()->Unit){
             }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 Button(onClick={if(selected!=-1 && state.hasDrawn){state=RummyEngine.discard(state,selected);selected=-1}},enabled=selected!=-1 && state.hasDrawn,modifier=Modifier.weight(1f)){Text("ارمِ الورقة")}
-                OutlinedButton(onClick={if(state.hasDrawn)state=RummyEngine.declare(state)},enabled=state.hasDrawn && state.phase==RummyPhase.PLAYING){Text("إعلان")}
+                OutlinedButton(onClick={if(state.hasDrawn)state=RummyEngine.declare(state,selected);selected=-1},enabled=state.hasDrawn && selected!=-1 && state.phase==RummyPhase.PLAYING){Text("إعلان")}
             }
             if(state.phase==RummyPhase.WON)Button(onClick={state=RummyEngine.newGame(playerCount);selected=-1},modifier=Modifier.fillMaxWidth()){Text("مباراة جديدة")}
         }
