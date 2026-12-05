@@ -62,6 +62,8 @@ fun TawlaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var connected by remember { mutableStateOf(false) }
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
+    var hostClientId by remember { mutableStateOf<String?>(null) }
+    var remotePlayerStableId by remember { mutableStateOf<String?>(null) }
     var hostState by remember { mutableStateOf<TawlaState?>(null) }
     var remoteState by remember { mutableStateOf<TawlaState?>(null) }
     var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -124,14 +126,16 @@ fun TawlaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                 handler.post {
                     when (type) {
                         "join" -> if (isHost) {
-                            if (seat == 1) network?.sendToClient(senderId, "room_full", "الغرفة مكتملة")
-                            else {
+                            val playerId = runCatching { JSONObject(payload).optString("playerId") }.getOrDefault("")
+                            if (hostClientId == null && (remotePlayerStableId == null || remotePlayerStableId == playerId)) {
+                                hostClientId = senderId
+                                if (playerId.isNotBlank()) remotePlayerStableId = playerId
                                 seat = 1
-                                hostState = TawlaEngine.newGame()
+                                if (hostState == null) hostState = TawlaEngine.newGame()
                                 network?.sendToClient(senderId, "tawla_seat", "1")
                                 publish()
-                                status = "انضم اللاعب الثاني. بدأت مباراة الطاولة."
-                            }
+                                status = "انضم اللاعب الثاني أو عاد إلى المباراة المحفوظة."
+                            } else network?.sendToClient(senderId, "room_full", "الغرفة مرتبطة باللاعب السابق؛ استخدم نفس الجهاز للعودة.")
                         }
                         "tawla_action" -> if (isHost) applyAction(1, JSONObject(payload))
                         "tawla_seat" -> { seat = payload.toIntOrNull() ?: -1; status = "أنت اللاعب الأسود." }
@@ -152,11 +156,9 @@ fun TawlaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
             }
             override fun onClientDisconnected(clientId: String) {
                 handler.post {
-                    if (isHost) {
-                        seat = -1
-                        hostState = null
-                        network?.broadcast("tawla_wait", "انقطع اتصال اللاعب الآخر. انتظر لاعبًا جديدًا.")
-                        status = "انقطع اتصال اللاعب الآخر."
+                    if (isHost && hostClientId == clientId) {
+                        hostClientId = null
+                        status = "انقطع اتصال اللاعب الآخر. حالة المباراة محفوظة ويمكنه العودة بنفس الجهاز."
                     }
                 }
             }
