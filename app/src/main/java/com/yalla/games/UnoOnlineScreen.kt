@@ -50,7 +50,7 @@ private fun unoHandJson(hand: List<UnoCard>, drawnCardId: Int?) = JSONObject()
     .put("cards", JSONArray().apply { hand.forEach { put(encodeUnoCard(it)) } })
     .put("drawnCardId", drawnCardId ?: JSONObject.NULL)
     .toString()
-private fun unoNames(count: Int) = (0 until count).map { if (it == 0) "المضيف" else "لاعب \${it + 1}" }
+private fun unoNames(count: Int) = (0 until count).map { if (it == 0) "المضيف" else "لاعب ${it + 1}" }
 
 private fun unoPublicJson(state: UnoState): String {
     val names = JSONArray().apply { state.players.forEach { put(it.name) } }
@@ -142,7 +142,7 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
             }
             hostState = next
             publish()
-            status = next.winner?.let { "الفائز: \${next.players[it].name}" } ?: "الدور: \${next.players[next.currentPlayer].name}"
+            status = next.winner?.let { "الفائز: ${next.players[it].name}" } ?: "الدور: ${next.players[next.currentPlayer].name}"
             selected = null
         } catch (e: Exception) {
             status = e.message ?: "الحركة غير مسموحة"
@@ -161,7 +161,7 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                 handler.post {
                     connected = true
                     isHost = host
-                    status = if (host) "الغرفة جاهزة. انتظر \${playerCount - 1} لاعب." else "اتصلت بالمضيف، جاري استلام المقعد..."
+                    status = if (host) "الغرفة جاهزة. انتظر ${playerCount - 1} لاعب." else "اتصلت بالمضيف، جاري استلام المقعد..."
                 }
             }
             override fun onPacket(senderId: String, type: String, payload: String) {
@@ -180,7 +180,7 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                                     publish()
                                     status = "اكتمل عدد اللاعبين. بدأت مباراة UNO."
                                 } else {
-                                    status = "انضم لاعب \${clientSeats.size + 1}/$playerCount"
+                                    status = "انضم لاعب ${clientSeats.size + 1}/$playerCount"
                                 }
                             }
                         }
@@ -192,12 +192,12 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                             val info = JSONObject(payload)
                             seat = info.optInt("seat", -1)
                             playerCount = info.optInt("players", 2)
-                            status = "مقعدك اللاعب \${seat + 1}. في انتظار اكتمال الغرفة."
+                            status = "مقعدك اللاعب ${seat + 1}. في انتظار اكتمال الغرفة."
                         }
                         "uno_public" -> {
                             publicState = JSONObject(payload)
                             status = publicState?.let {
-                                if (!it.isNull("winner")) "انتهت المباراة" else "الدور: لاعب \${it.optInt("currentPlayer") + 1}"
+                                if (!it.isNull("winner")) "انتهت المباراة" else "الدور: لاعب ${it.optInt("currentPlayer") + 1}"
                             } ?: "المباراة جارية"
                             selected = null
                         }
@@ -233,7 +233,7 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                             clientSeats = clientSeats - removedSeat
                             hostState = null
                             network?.broadcast("uno_wait", "انقطع لاعب. ننتظر بديلاً قبل بدء مباراة جديدة.")
-                            status = "انقطع لاعب. \${clientSeats.size + 1}/$playerCount متصلون."
+                            status = "انقطع لاعب. ${clientSeats.size + 1}/$playerCount متصلون."
                         }
                     }
                 }
@@ -295,7 +295,7 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                     }
                     Button(onClick = {
                         status = "جاري تشغيل الغرفة..."
-                        network?.startHosting("\${roomName.ifBlank { "Yalla UNO" }} · $playerCount")
+                        network?.startHosting("${roomName.ifBlank { "Yalla UNO" }} · $playerCount")
                     }, modifier = Modifier.fillMaxWidth()) { Text("استضافة") }
                     Divider(color = Color.White.copy(alpha = .15f))
                     Button(onClick = {
@@ -329,7 +329,7 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                         displayState.players.forEachIndexed { index, player ->
                             Column(Modifier.background(if (index == ownSeat) Color(0xFF34445D) else Color(0xFF1B2130), RoundedCornerShape(9.dp)).padding(8.dp)) {
                                 Text(player.name, color = if (index == displayState.currentPlayer) Color(0xFFFFD36E) else Color.White, fontSize = 11.sp)
-                                Text("\${player.hand.size} كارت", color = Color.LightGray, fontSize = 10.sp)
+                                Text("${player.hand.size} كارت", color = Color.LightGray, fontSize = 10.sp)
                             }
                         }
                     }
@@ -346,10 +346,10 @@ fun UnoOnlineScreen(onBack: () -> Unit) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("السحب", color = Color.White)
                             Text(displayState.drawPile.size.toString(), color = Color(0xFFFFD36E), fontSize = 25.sp)
-                            if (displayState.pendingDraw > 0) Text("+\${displayState.pendingDraw}", color = Color(0xFFFFD36E))
+                            if (displayState.pendingDraw > 0) Text("+${displayState.pendingDraw}", color = Color(0xFFFFD36E))
                         }
                     }
-                    Text(if (isMyTurn) "دورك — أوراقك (\${ownHand.size})" else "انتظر دورك · أوراقك (\${ownHand.size})",
+                    Text(if (isMyTurn) "دورك — أوراقك (${ownHand.size})" else "انتظر دورك · أوراقك (${ownHand.size})",
                         color = Color.White, fontSize = 13.sp)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ownHand.forEach { card ->
