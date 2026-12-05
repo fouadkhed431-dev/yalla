@@ -72,7 +72,7 @@ fun UnoScreen(onBack: () -> Unit) {
                 }
             }
             Text("أوراق اللاعبين", color = Color.White, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.players.forEachIndexed { index, player ->
                     Text(player.name + ": " + player.hand.size, color = if (index == state.currentPlayer) Color(0xFF45D6D0) else Color.LightGray)
                 }
