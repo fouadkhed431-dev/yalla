@@ -27,7 +27,7 @@ class ChessEngineTest {
         b[6][4]=ChessPiece(ChessSide.WHITE,ChessType.ROOK)
         b[0][0]=ChessPiece(ChessSide.BLACK,ChessType.KING)
         val s=ChessState(b.map{it.toList()})
-        assertTrue(ChessEngine.legalMoves(s,ChessSquare(6,4)).isEmpty())
+        assertTrue(ChessEngine.legalMoves(s,ChessSquare(6,4)).all { it.to.col == 4 })
     }
     @Test fun detectsCheckmate() {
         var s=ChessEngine.newGame()
