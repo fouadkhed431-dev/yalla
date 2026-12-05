@@ -34,6 +34,7 @@ class LocalRoomNetwork(
         fun onConnected(isHost: Boolean) {}
         fun onPacket(senderId: String, type: String, payload: String) {}
         fun onDisconnected(reason: String) {}
+        fun onClientDisconnected(clientId: String) { onDisconnected("انقطع اتصال لاعب من الغرفة") }
         fun onError(message: String) {}
     }
 
@@ -230,7 +231,7 @@ class LocalRoomNetwork(
         } finally {
             if (hostSide) {
                 disconnectClient(senderId)
-                if (!closed.get()) listener.onDisconnected("انقطع اتصال لاعب من الغرفة")
+                if (!closed.get()) listener.onClientDisconnected(senderId)
             } else if (!closed.get()) {
                 clientSocket = null
                 clientWriter = null
