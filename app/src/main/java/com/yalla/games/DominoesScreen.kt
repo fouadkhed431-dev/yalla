@@ -36,7 +36,7 @@ private val Panel = Color(0xFF102B24)
 private val Pip = Color(0xFF1C2823)
 
 @Composable
-fun DominoesScreen(onBack: () -> Unit) {
+fun DominoesScreen(onBack: () -> Unit, onOnline: () -> Unit = {}) {
     var playerCount by remember { mutableIntStateOf(2) }
     var state by remember { mutableStateOf(DominoesEngine.newGame(playerCount)) }
     var selectedTileId by remember { mutableStateOf<Int?>(null) }
@@ -76,6 +76,9 @@ fun DominoesScreen(onBack: () -> Unit) {
                                     fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                             }
                         }
+                    }
+                    TextButton(onClick = onOnline, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
+                        Text("أونلاين", color = Gold, fontSize = 11.sp)
                     }
                 }
             }
