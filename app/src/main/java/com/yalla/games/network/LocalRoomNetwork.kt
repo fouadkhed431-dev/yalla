@@ -268,7 +268,8 @@ class LocalRoomNetwork(
 
     private fun disconnectClient(id: String) {
         writers.remove(id)
-        clients.remove(id)?.let { try { it.close() } catch (_: Exception) {} }
+        val socket = clients.remove(id) ?: return
+        try { socket.close() } catch (_: Exception) {}
         if (!closed.get()) listener.onClientDisconnected(id)
     }
 
