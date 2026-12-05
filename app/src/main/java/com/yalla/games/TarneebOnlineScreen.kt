@@ -167,7 +167,9 @@ fun TarneebOnlineScreen(onBack: () -> Unit) {
             status = next.message
             selectedCardId = null
         } catch (e: Exception) {
-            status = e.message ?: "الحركة غير مسموحة"
+            val message = e.message ?: "الحركة غير مسموحة"
+            status = message
+            clientSeats[player]?.let { network?.sendToClient(it, "tarneeb_error", message) }
         }
     }
 
@@ -216,6 +218,7 @@ fun TarneebOnlineScreen(onBack: () -> Unit) {
                             privateHand = null
                             status = payload
                         }
+                        "tarneeb_error" -> status = payload
                         "tarneeb_public" -> {
                             publicState = JSONObject(payload)
                             status = publicState?.optString("message", "المباراة جارية") ?: "المباراة جارية"
@@ -369,8 +372,7 @@ fun TarneebOnlineScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                    if (displayState.phase == TarneebPhase.BIDDING ||
-                        (displayState.phase == TarneebPhase.PLAYING && displayState.trump != null)) {
+                    if (displayState.phase == TarneebPhase.BIDDING || displayState.phase == TarneebPhase.PLAYING) {
                         Text("أوراقك (${ownHand.size})", color = Color.White)
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             ownHand.forEach { card ->
