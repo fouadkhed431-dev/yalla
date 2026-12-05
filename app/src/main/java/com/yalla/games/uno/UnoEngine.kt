@@ -29,6 +29,8 @@ object UnoEngine {
     fun canPlay(state: UnoState, card: UnoCard): Boolean {
         if (state.winner != null || card !in state.players[state.currentPlayer].hand) return false
         if (state.pendingDraw > 0) return card.kind == UnoKind.DRAW_TWO || card.kind == UnoKind.WILD_DRAW_FOUR
+        if (card.kind == UnoKind.WILD_DRAW_FOUR &&
+            state.players[state.currentPlayer].hand.any { it.color == state.activeColor && it.kind != UnoKind.WILD_DRAW_FOUR }) return false
         val top = state.discardPile.last()
         return card.kind == UnoKind.WILD || card.kind == UnoKind.WILD_DRAW_FOUR ||
             card.color == state.activeColor || card.kind == top.kind ||
@@ -40,18 +42,16 @@ object UnoEngine {
         val hand = state.players[state.currentPlayer].hand - card
         val players = state.players.toMutableList()
         players[state.currentPlayer] = players[state.currentPlayer].copy(hand = hand)
-        val next = when (card.kind) {
-            UnoKind.SKIP -> step(state.currentPlayer, state.direction, players.size, 2)
-            else -> step(state.currentPlayer, state.direction, players.size, 1)
-        }
         val direction = if (card.kind == UnoKind.REVERSE) -state.direction else state.direction
+        val spaces = if (card.kind == UnoKind.SKIP || (card.kind == UnoKind.REVERSE && players.size == 2)) 2 else 1
+        val next = step(state.currentPlayer, direction, players.size, spaces)
         val pending = state.pendingDraw + when (card.kind) {
             UnoKind.DRAW_TWO -> 2
             UnoKind.WILD_DRAW_FOUR -> 4
             else -> 0
         }
         return state.copy(players = players, discardPile = state.discardPile + card,
-            currentPlayer = if (card.kind == UnoKind.REVERSE && players.size == 2) step(state.currentPlayer, direction, players.size, 1) else next,
+            currentPlayer = next,
             direction = direction, activeColor = chosenColor ?: card.color, pendingDraw = pending,
             winner = if (hand.isEmpty()) state.currentPlayer else null)
     }
