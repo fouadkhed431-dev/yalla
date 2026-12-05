@@ -41,7 +41,7 @@ object TarneebEngine {
         val next=(player+1)%4
         val active=(0..3).filter{it !in passed}
         val high=bids.withIndex().filter{it.value!=null}.maxByOrNull{it.value!!}
-        if(active.isEmpty()) return newGame(dealer=s.dealer).copy(scores=s.scores,message="All players passed · new deal")
+        if(active.isEmpty()) return newGame(dealer=(s.dealer+1)%4).copy(scores=s.scores,message="All players passed · dealer rotates · new deal")
         if(active.size==1 && high!=null) return s.copy(bids=bids,bidPassed=passed,currentPlayer=active.single(),
             contractTeam=high.index%2,contract=high.value!!,phase=TarneebPhase.PLAYING,
             message="Team ${high.index%2+1} won the bid · choose trump")
