@@ -84,6 +84,42 @@ private fun basraClientState(pub: JSONObject, privateHand: List<PlayingCard>, se
     )
 }
 
+
+private fun basraFullStateJson(state: BasraState): String {
+    fun cards(items: List<PlayingCard>) = JSONArray().apply { items.forEach { put(basraCardJson(it)) } }
+    return JSONObject()
+        .put("players", JSONArray().apply { state.players.forEach { player ->
+            put(JSONObject().put("name", player.name).put("hand", cards(player.hand)).put("score", player.score))
+        } })
+        .put("table", cards(state.table)).put("deck", cards(state.deck))
+        .put("captured", JSONArray().apply { state.captured.forEach { put(cards(it)) } })
+        .put("currentPlayer", state.currentPlayer)
+        .put("basras", JSONArray().apply { state.basras.forEach { put(it) } })
+        .put("finished", state.finished)
+        .put("lastCapturer", state.lastCapturer ?: JSONObject.NULL)
+        .put("teamScores", JSONArray().apply { state.teamScores.forEach { put(it) } }).toString()
+}
+private fun basraFullStateFromJson(json: JSONObject): BasraState {
+    fun cards(array: JSONArray) = List(array.length()) { basraCardFromJson(array.getJSONObject(it)) }
+    val playersJson = json.getJSONArray("players")
+    val players = List(playersJson.length()) { i ->
+        val player = playersJson.getJSONObject(i)
+        BasraPlayer(player.getString("name"), cards(player.getJSONArray("hand")), player.getInt("score"))
+    }
+    val capturedJson = json.getJSONArray("captured")
+    val basrasJson = json.getJSONArray("basras")
+    val teamsJson = json.getJSONArray("teamScores")
+    return BasraState(
+        players = players, table = cards(json.getJSONArray("table")), deck = cards(json.getJSONArray("deck")),
+        currentPlayer = json.getInt("currentPlayer"),
+        captured = List(capturedJson.length()) { cards(capturedJson.getJSONArray(it)) },
+        basras = List(basrasJson.length()) { basrasJson.getInt(it) },
+        finished = json.optBoolean("finished"),
+        lastCapturer = if (json.isNull("lastCapturer")) null else json.getInt("lastCapturer"),
+        teamScores = List(teamsJson.length()) { teamsJson.getInt(it) }
+    )
+}
+
 private fun basraSuitSymbol(suit: Suit) = when (suit) {
     Suit.CLUBS -> "♣"; Suit.DIAMONDS -> "♦"; Suit.HEARTS -> "♥"; Suit.SPADES -> "♠"
 }
@@ -91,18 +127,24 @@ private fun basraSuitSymbol(suit: Suit) = when (suit) {
 @Composable
 fun BasraOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val context = LocalContext.current
+    val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
+    val restoredState = remember(savedMatches) { runCatching { savedMatches.getString("basra_state", null)?.let { basraFullStateFromJson(JSONObject(it)) } }.getOrNull() }
+    val restoredIds = remember(savedMatches) { runCatching {
+        val obj = JSONObject(savedMatches.getString("basra_player_ids", "{}") ?: "{}")
+        buildMap { obj.keys().forEach { key -> put(key.toInt(), obj.getString(key)) } }
+    }.getOrDefault(emptyMap()) }
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
     var roomName by remember { mutableStateOf("Yalla Basra") }
-    var playerCount by remember { mutableIntStateOf(2) }
+    var playerCount by remember { mutableIntStateOf(restoredState?.players?.size ?: 2) }
     var rooms by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
-    var status by remember { mutableStateOf("استضف غرفة أو انضم لغرفة صديقك على نفس Wi-Fi أو Hotspot.") }
+    var status by remember { mutableStateOf(if (restoredState != null) "تم العثور على مباراة بصرة محفوظة. استضف غرفة جديدة لاستكمالها." else "استضف غرفة أو انضم لغرفة صديقك على نفس Wi-Fi أو Hotspot.") }
     var connected by remember { mutableStateOf(false) }
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var clientSeats by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var hostState by remember { mutableStateOf<BasraState?>(null) }
+    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(restoredIds) }
+    var hostState by remember { mutableStateOf<BasraState?>(restoredState) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<PlayingCard>?>(null) }
     var selected by remember { mutableStateOf<PlayingCard?>(null) }
@@ -121,6 +163,9 @@ fun BasraOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
 
     fun publish() {
         val state = hostState ?: return
+        val ids = JSONObject().apply { clientPlayerIds.forEach { (seatNo, playerId) -> put(seatNo.toString(), playerId) } }
+        savedMatches.edit().putString("basra_state", basraFullStateJson(state))
+            .putString("basra_player_ids", ids.toString()).apply()
         network?.broadcast("basra_public", basraPublicJson(state))
         clientSeats.forEach { (playerSeat, clientId) ->
             network?.sendToClient(clientId, "basra_hand", basraHandJson(state.players[playerSeat].hand))
@@ -180,7 +225,11 @@ fun BasraOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                             if (freeSeat == null) network?.sendToClient(senderId, "room_full", "الغرفة مكتملة")
                             else {
                                 clientSeats = clientSeats + (freeSeat to senderId)
-                                if (playerId.isNotBlank()) clientPlayerIds = clientPlayerIds + (freeSeat to playerId)
+                                if (playerId.isNotBlank()) {
+                                    clientPlayerIds = clientPlayerIds + (freeSeat to playerId)
+                                    val ids = JSONObject().apply { clientPlayerIds.forEach { (seatNo, stableId) -> put(seatNo.toString(), stableId) } }
+                                    savedMatches.edit().putString("basra_player_ids", ids.toString()).apply()
+                                }
                                 network?.sendToClient(senderId, "basra_seat", freeSeat.toString())
                                 if (hostState != null) {
                                     publish()
