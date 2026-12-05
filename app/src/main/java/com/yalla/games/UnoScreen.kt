@@ -34,7 +34,7 @@ private fun unoName(card: UnoCard): String = when (card.kind) {
 }
 
 @Composable
-fun UnoScreen(onBack: () -> Unit) {
+fun UnoScreen(onBack: () -> Unit, onOnline: () -> Unit = {}) {
     var playerCount by remember { mutableIntStateOf(4) }
     fun names(count: Int) = (0 until count).map { if (it == 0) "أنت" else "لاعب ${it + 1}" }
     var state by remember { mutableStateOf(UnoEngine.newGame(names(4))) }
@@ -45,6 +45,7 @@ fun UnoScreen(onBack: () -> Unit) {
             Text("‹ رجوع", color = Color(0xFF45D6D0), modifier = Modifier.clickable(onClick = onBack))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("UNO", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                TextButton(onClick = onOnline) { Text("أونلاين") }
                 TextButton(onClick = { state = UnoEngine.newGame(names(playerCount)); selected = null }) { Text("جديدة") }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
