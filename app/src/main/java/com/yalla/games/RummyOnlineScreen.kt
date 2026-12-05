@@ -182,7 +182,7 @@ fun RummyOnlineScreen(onBack: () -> Unit) {
                             seat = payload.toIntOrNull() ?: -1
                             status = "تم تخصيص مقعد اللاعب ${seat + 1}."
                         }
-                        "rummy_wait" -> status = payload
+                        "rummy_wait" -> { publicState = null; privateHand = null; selectedId = -1; status = payload }
                         "rummy_error" -> status = payload
                         "rummy_public" -> {
                             publicState = JSONObject(payload)
