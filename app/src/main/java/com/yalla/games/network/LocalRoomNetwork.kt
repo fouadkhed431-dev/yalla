@@ -220,8 +220,10 @@ class LocalRoomNetwork(
         } catch (e: Exception) {
             if (!closed.get()) listener.onDisconnected(e.message ?: "connection lost")
         } finally {
-            if (hostSide) disconnectClient(senderId)
-            else if (!closed.get()) {
+            if (hostSide) {
+                disconnectClient(senderId)
+                if (!closed.get()) listener.onDisconnected("انقطع اتصال لاعب من الغرفة")
+            } else if (!closed.get()) {
                 clientSocket = null
                 clientWriter = null
                 listener.onDisconnected("انقطع الاتصال بالغرفة")
