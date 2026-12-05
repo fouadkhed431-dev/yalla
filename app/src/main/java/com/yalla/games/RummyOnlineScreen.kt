@@ -316,7 +316,7 @@ fun RummyOnlineScreen(onBack: () -> Unit) {
                         Column(Modifier.weight(1f).background(Color(0xFF1B2130), RoundedCornerShape(12.dp)).padding(10.dp)) {
                             Text("المخزون: ${displayState.stock.size}", color = RummyLanIvory)
                             TextButton(onClick = { sendAction(JSONObject().put("action", "draw_stock")) },
-                                enabled = isMyTurn && !displayState.hasDrawn && displayState.stock.isNotEmpty()) { Text("اسحب") }
+                                enabled = isMyTurn && !displayState.hasDrawn && (displayState.stock.isNotEmpty() || displayState.discard.size > 1)) { Text("اسحب") }
                         }
                         Column(Modifier.weight(1f).background(Color(0xFF1B2130), RoundedCornerShape(12.dp)).padding(10.dp)) {
                             Text("المكشوف: ${displayState.discard.lastOrNull()?.let { rummyLanCardName(it) } ?: "—"}", color = RummyLanIvory)
