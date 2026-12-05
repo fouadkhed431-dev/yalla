@@ -174,13 +174,18 @@ fun DominoesOnlineScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            override fun onDisconnected(reason: String) {
+            override fun onClientDisconnected(clientId: String) {
                 mainHandler.post {
-                    if (isHost) {
+                    if (isHost && hostClientId == clientId) {
                         hostClientId = null
                         hostState = null
                         status = "انقطع اتصال اللاعب الآخر. انتظر لاعبًا جديدًا."
-                    } else {
+                    }
+                }
+            }
+            override fun onDisconnected(reason: String) {
+                mainHandler.post {
+                    if (!isHost) {
                         connected = false
                         seat = -1
                         status = "انقطع الاتصال: $reason"
