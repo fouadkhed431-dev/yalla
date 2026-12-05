@@ -193,7 +193,7 @@ fun BasraOnlineScreen(onBack: () -> Unit) {
                             seat = payload.toIntOrNull() ?: -1
                             status = "تم تخصيص مقعد اللاعب ${seat + 1}."
                         }
-                        "basra_wait" -> status = payload
+                        "basra_wait" -> { publicState = null; privateHand = null; selected = null; status = payload }
                         "basra_error" -> status = payload
                         "basra_public" -> {
                             publicState = JSONObject(payload)
