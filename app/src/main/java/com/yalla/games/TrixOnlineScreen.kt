@@ -263,6 +263,19 @@ fun TrixOnlineScreen(onBack: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Column { Text("تريكس أونلاين", color = Color.White, fontSize = 23.sp); Text("4 هواتف · 4 ممالك · 20 عقدًا", color = Color.LightGray, fontSize = 10.sp) }
             }
+            if (!connected || isHost) {
+                RoomInviteControls(
+                    gameKey = "Trix",
+                    isHost = connected && isHost,
+                    hostAddress = if (connected && isHost) network?.localIpv4Address().orEmpty() else "",
+                    port = network?.listeningPort ?: -1,
+                    onJoin = { host, roomPort ->
+                        network?.stopDiscovery()
+                        network?.joinRoom(host, roomPort)
+                        status = "جاري الاتصال بالغرفة..."
+                    }
+                )
+            }
             if (!connected) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF1B2130), RoundedCornerShape(15.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
