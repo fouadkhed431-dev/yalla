@@ -371,6 +371,7 @@ fun UnoOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                         status = "جاري الاتصال بالغرفة..."
                     },
                     allowJoin = roomMode != "CREATE",
+                    allowCreate = roomMode != "JOIN",
                     canReconnect = network?.canReconnect() == true,
                     onReconnect = { status = "جاري إعادة محاولة الاتصال..."; network?.reconnect() },
                     maxPlayers = 4,
