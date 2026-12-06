@@ -60,6 +60,8 @@ class RelayRoomNetwork(
     @Volatile private var roomCode: String? = null
     @Volatile private var accessToken: String? = null
     @Volatile private var hosting = false
+    @Volatile private var pendingJoinUrl = ""
+    @Volatile private var roomReadyDelivered = false
 
     fun createRoom(game: String, maxPlayers: Int) {
         require(game.isNotBlank() && maxPlayers in 2..10)
@@ -69,8 +71,9 @@ class RelayRoomNetwork(
                 roomCode = response.getString("roomCode")
                 accessToken = response.getString("token")
                 hosting = true
-                connectSocket(response.optString("joinUrl"))
-                listener.onRoomReady(roomCode!!, response.optString("joinUrl"), true)
+                pendingJoinUrl = response.optString("joinUrl")
+                roomReadyDelivered = false
+                connectSocket()
             } catch (e: Exception) {
                 listener.onError("تعذر إنشاء الغرفة عبر الإنترنت: ${e.message ?: "network error"}")
             }
@@ -87,8 +90,9 @@ class RelayRoomNetwork(
                     JSONObject().put("game", game).put("playerId", playerId))
                 accessToken = response.getString("token")
                 hosting = false
-                connectSocket("")
-                listener.onRoomReady(normalized, "", false)
+                pendingJoinUrl = ""
+                roomReadyDelivered = false
+                connectSocket()
             } catch (e: Exception) {
                 listener.onError("تعذر الانضمام للغرفة: ${e.message ?: "network error"}")
             }
@@ -111,7 +115,7 @@ class RelayRoomNetwork(
         }
     }
 
-    private fun connectSocket(joinUrl: String) {
+    private fun connectSocket() {
         val code = roomCode ?: throw IllegalStateException("Missing room code")
         val token = accessToken ?: throw IllegalStateException("Missing access token")
         val wsBase = baseUrl.trimEnd('/').replaceFirst("https://", "wss://").replaceFirst("http://", "ws://")
@@ -122,6 +126,10 @@ class RelayRoomNetwork(
                 reconnectAttempts.set(0)
                 reconnectPending.set(false)
                 listener.onConnected(hosting)
+                if (!roomReadyDelivered) {
+                    roomReadyDelivered = true
+                    listener.onRoomReady(roomCode.orEmpty(), pendingJoinUrl, hosting)
+                }
                 if (!hosting) {
                     val joinPayload = JSONObject().put("playerId", playerId).toString()
                     webSocket.send(JSONObject().put("type", "join").put("payload", joinPayload).toString())
@@ -173,7 +181,7 @@ class RelayRoomNetwork(
         executor.schedule({
             reconnectPending.set(false)
             if (!closed.get() && roomCode != null && accessToken != null) {
-                try { connectSocket("") } catch (_: Exception) { scheduleReconnect() }
+                try { connectSocket() } catch (_: Exception) { scheduleReconnect() }
             }
         }, delay, MILLISECONDS)
     }
