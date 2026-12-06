@@ -14,6 +14,10 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit.MILLISECONDS
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicBoolean as AtomicFlag
 
 /**
  * Internet relay transport. This is deliberately separate from LocalRoomNetwork:
@@ -47,7 +51,9 @@ class RelayRoomNetwork(
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .pingInterval(20, TimeUnit.SECONDS)
         .build()
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
+    private val reconnectAttempts = AtomicInteger(0)
+    private val reconnectPending = AtomicFlag(false)
     private val closed = AtomicBoolean(false)
     private val connectedPlayers = ConcurrentHashMap.newKeySet<String>()
     @Volatile private var socket: WebSocket? = null
@@ -113,6 +119,8 @@ class RelayRoomNetwork(
         socket = http.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 if (closed.get()) { webSocket.close(1000, "closed"); return }
+                reconnectAttempts.set(0)
+                reconnectPending.set(false)
                 listener.onConnected(hosting)
                 if (!hosting) {
                     val joinPayload = JSONObject().put("playerId", playerId).toString()
@@ -138,12 +146,36 @@ class RelayRoomNetwork(
                 }
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                if (!closed.get()) listener.onDisconnected("انقطع اتصال الإنترنت بالغرفة")
+                if (!closed.get()) {
+                    listener.onDisconnected("انقطع اتصال الإنترنت بالغرفة؛ نحاول استعادته تلقائيًا")
+                    scheduleReconnect()
+                }
             }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (!closed.get()) listener.onDisconnected("أُغلق اتصال الغرفة")
+                if (!closed.get()) {
+                    listener.onDisconnected("أُغلق اتصال الغرفة؛ نحاول استعادته تلقائيًا")
+                    scheduleReconnect()
+                }
             }
         })
+    }
+
+
+    private fun scheduleReconnect() {
+        if (closed.get() || !reconnectPending.compareAndSet(false, true)) return
+        val attempt = reconnectAttempts.incrementAndGet()
+        if (attempt > 5) {
+            reconnectPending.set(false)
+            listener.onError("تعذرت استعادة الاتصال تلقائيًا. أعد الانضمام باستخدام رمز الغرفة.")
+            return
+        }
+        val delay = (1_000L shl (attempt - 1).coerceAtMost(3)).coerceAtMost(8_000L)
+        executor.schedule({
+            reconnectPending.set(false)
+            if (!closed.get() && roomCode != null && accessToken != null) {
+                try { connectSocket("") } catch (_: Exception) { scheduleReconnect() }
+            }
+        }, delay, MILLISECONDS)
     }
 
     fun send(type: String, payload: String) = sendPacket(type, payload, null)
