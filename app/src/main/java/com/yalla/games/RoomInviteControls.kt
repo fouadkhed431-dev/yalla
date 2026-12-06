@@ -80,6 +80,7 @@ fun RoomInviteControls(
     port: Int,
     onJoin: (String, Int) -> Unit,
     allowJoin: Boolean = true,
+    allowCreate: Boolean = true,
     canReconnect: Boolean = false,
     onReconnect: (() -> Unit)? = null,
     maxPlayers: Int = 4,
@@ -170,11 +171,11 @@ fun RoomInviteControls(
                     dismissButton = { TextButton(onClick={showInternetQr=false}) { Text("إغلاق") } })
             }
         } else if (!isHost) {
-            if (roomMode != "JOIN") Button(onClick = {
+            if (allowCreate) Button(onClick = {
                 if(relayUrl.startsWith("https://")||relayUrl.startsWith("http://")) onCreateInternet(gameKey,maxPlayers,relayUrl.trim())
                 else scanMessage="أدخل عنوان خادم Yalla الصحيح أولاً."
             }, enabled=relayUrl.startsWith("https://")||relayUrl.startsWith("http://"), modifier=Modifier.fillMaxWidth()) { Text("إنشاء غرفة عبر الإنترنت") }
-            if (roomMode != "CREATE" && allowJoin) {
+            if (allowJoin) {
                 OutlinedTextField(value=internetCodeInput,onValueChange={internetCodeInput=it.uppercase().filter(Char::isLetterOrDigit).take(6)},
                     modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("رمز غرفة الإنترنت")})
                 Button(onClick={onJoinInternet(internetCodeInput,relayUrl.trim())},enabled=internetCodeInput.length==6&&relayUrl.startsWith("https://"),modifier=Modifier.fillMaxWidth()) { Text("انضمام إلى غرفة الإنترنت") }
