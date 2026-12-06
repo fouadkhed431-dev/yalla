@@ -47,6 +47,8 @@ The Dominoes LAN mode is currently two-player; UNO LAN supports two to four play
 
 The room transport and Dominoes, UNO, Tarneeb, Estimation, Dama, Chess and Ludo game protocols pass CI builds, but physical multi-phone gameplay and router/hotspot compatibility still need hands-on testing.
 
+**Validation status:** CI compilation is not proof of end-to-end multiplayer. Each transport/game pair must pass the staged two-device test plan in [ROOM_ARCHITECTURE.md](docs/ROOM_ARCHITECTURE.md).
+
 ## Catalog
 Basra, Estimation, Tarneeb, Trix, Rummy, 400, 41, Dominoes, Tawla, Ludo, Dama, Chess, UNO, plus Egyptian party games.
 
