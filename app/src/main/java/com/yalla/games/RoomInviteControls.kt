@@ -91,7 +91,7 @@ fun RoomInviteControls(
     val pendingInvite = YallaPendingRoomInvite.invite
     LaunchedEffect(gameKey, pendingInvite) {
         if (pendingInvite != null && pendingInvite.game.equals(gameKey, ignoreCase = true)) {
-            if (pendingInvite.mode == "internet") onJoinInternet(pendingInvite.code, relayUrl)
+            if (pendingInvite.mode == "internet") onJoinInternet(pendingInvite.code, context.getSharedPreferences("yalla_relay_config",0).getString("base_url","").orEmpty())
             else onJoin(pendingInvite.host, pendingInvite.port)
             YallaPendingRoomInvite.consume()
         }
