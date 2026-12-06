@@ -81,9 +81,9 @@ private fun YallaApp() {
     var showParty by remember { mutableStateOf(false) }
     var showRooms by remember { mutableStateOf(false) }
     var roomMode by remember { mutableStateOf("CREATE") }
-    var tutorialGame by remember { mutableStateOf<String?>(null) }
-    var inviteAccepted by remember(Unit) { mutableStateOf(false) }
     val incomingInvite = YallaPendingRoomInvite.invite
+    var tutorialGame by remember { mutableStateOf<String?>(null) }
+    var inviteAccepted by remember(incomingInvite) { mutableStateOf(false) }
 
     LaunchedEffect(incomingInvite, inviteAccepted) {
         if (incomingInvite != null && inviteAccepted) {
@@ -134,7 +134,7 @@ private fun YallaApp() {
                         selectedGame = null
                     }) { Text("رفض") } }
                 )
-                tutorialGame != null -> GameTutorialScreen(game = tutorialGame!!, onBack = { tutorialGame = null; showRooms = true })
+                tutorialGame != null -> GameTutorialScreen(game = tutorialGame!!, onBack = { tutorialGame = null; showRooms = false })
                 showLanding -> LandingScreen(
                     onCreateRoom = { roomMode = "CREATE"; showLanding = false; showRooms = true },
                     onJoinRoom = { roomMode = "JOIN"; showLanding = false; showRooms = true }
