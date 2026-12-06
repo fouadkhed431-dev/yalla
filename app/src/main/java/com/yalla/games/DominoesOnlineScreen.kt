@@ -93,8 +93,12 @@ private fun clientDominoState(publicJson: JSONObject, privateHand: List<DominoTi
     val chain = List(chainJson.length()) { decodeDominoTile(chainJson.getJSONObject(it)) }
     val count = publicJson.optInt("boneyardCount", 0).coerceAtLeast(0)
     val boneyard = List(count) { DominoTile(-1000 - it, 0, 0) }
-    val hands = MutableList(2) { emptyList<DominoTile>() }
-    hands[seat] = privateHand
+    val counts = publicJson.getJSONArray("handCounts")
+    val hands = MutableList(counts.length()) { i ->
+        if (i == seat) privateHand else List(counts.optInt(i, 0).coerceAtLeast(0)) { n ->
+            DominoTile(-2000 - i * 100 - n, 0, 0)
+        }
+    }
     return DominoState(
         hands = hands,
         boneyard = boneyard,
@@ -123,8 +127,12 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var connected by remember { mutableStateOf(false) }
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
-    var hostClientId by remember { mutableStateOf<String?>(null) }
-    var remotePlayerStableId by remember { mutableStateOf(savedMatches.getString("domino_remote_player", null)) }
+    var playerCount by remember { mutableIntStateOf(restoredDominoState?.playerCount ?: 2) }
+    var hostClientIds by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(runCatching {
+        val obj = JSONObject(savedMatches.getString("domino_player_ids", "{}") ?: "{}")
+        buildMap { obj.keys().forEach { key -> put(key.toInt(), obj.getString(key)) } }
+    }.getOrDefault(emptyMap())) }
     var hostState by remember { mutableStateOf<DominoState?>(restoredDominoState) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<DominoTile>?>(null) }
@@ -149,9 +157,10 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
         val state = hostState ?: return
         savedMatches.edit().putString("domino_state", dominoFullStateJson(state))
             .putString("domino_remote_player", remotePlayerStableId).apply()
-        val clientId = hostClientId ?: return
         network?.broadcast("domino_public", dominoPublicState(state))
-        network?.sendToClient(clientId, "domino_hand", dominoPrivateHand(state.hands[1]))
+        hostClientIds.forEach { (playerSeat, clientId) ->
+            network?.sendToClient(clientId, "domino_hand", dominoPrivateHand(state.hands[playerSeat]))
+        }
     }
 
     fun applyHostAction(player: Int, action: JSONObject) {
@@ -189,7 +198,7 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                 mainHandler.post {
                     connected = true
                     isHost = host
-                    status = if (host) "الغرفة جاهزة. انتظر انضمام لاعب واحد." else "اتصلت بالمضيف، جاري استلام توزيع الأوراق..."
+                    status = if (host) "الغرفة جاهزة. انتظر ${playerCount - 1} لاعبين." else "اتصلت بالمضيف، جاري استلام توزيع الأوراق..."
                 }
             }
             override fun onPacket(senderId: String, type: String, payload: String) {
@@ -197,27 +206,50 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                     when (type) {
                         "join" -> if (isHost) {
                             val returningPlayerId = runCatching { JSONObject(payload).optString("playerId") }.getOrDefault("")
-                            val isReturningPlayer = remotePlayerStableId != null &&
-                                returningPlayerId.isNotBlank() && returningPlayerId == remotePlayerStableId
-                            if (hostClientId == null && (hostState == null || isReturningPlayer)) {
-                                val isResume = hostState != null && isReturningPlayer
-                                hostClientId = senderId
-                                if (!isResume) {
-                                    remotePlayerStableId = returningPlayerId.takeIf { it.isNotBlank() }
-                                    savedMatches.edit().putString("domino_remote_player", remotePlayerStableId).apply()
-                                    hostState = DominoesEngine.newGame(2)
+                            val returningSeat = clientPlayerIds.entries.firstOrNull {
+                                returningPlayerId.isNotBlank() && it.value == returningPlayerId
+                            }?.key
+                            val freeSeat = returningSeat ?: if (hostState == null) {
+                                (1 until playerCount).firstOrNull { it !in hostClientIds.keys && it !in clientPlayerIds.keys }
+                            } else null
+                            if (freeSeat != null && freeSeat in 1 until playerCount && freeSeat !in hostClientIds.keys) {
+                                val isResume = hostState != null && returningSeat == freeSeat
+                                hostClientIds = hostClientIds + (freeSeat to senderId)
+                                if (returningPlayerId.isNotBlank()) {
+                                    clientPlayerIds = clientPlayerIds + (freeSeat to returningPlayerId)
+                                    val ids = JSONObject().apply {
+                                        clientPlayerIds.forEach { (playerSeat, stableId) -> put(playerSeat.toString(), stableId) }
+                                    }
+                                    savedMatches.edit().putString("domino_player_ids", ids.toString()).apply()
                                 }
-                                network?.sendToClient(senderId, "domino_seat", "1")
-                                publishHostState()
-                                status = if (isResume) "عاد اللاعب إلى مقعده واستُعيدت المباراة." else "انضم لاعب. بدأت المباراة."
+                                network?.sendToClient(senderId, "domino_seat", freeSeat.toString())
+                                if (hostState == null && hostClientIds.size == playerCount - 1) {
+                                    hostState = DominoesEngine.newGame(playerCount)
+                                    publishHostState()
+                                    status = "اكتمل عدد اللاعبين. بدأت المباراة."
+                                } else if (hostState != null) {
+                                    publishHostState()
+                                    status = if (isResume) "عاد اللاعب إلى مقعده واستُعيدت المباراة." else "تمت استعادة المباراة المحفوظة."
+                                } else {
+                                    network?.sendToClient(senderId, "domino_wait", "في انتظار اكتمال اللاعبين: ${hostClientIds.size + 1}/$playerCount")
+                                    status = "انضم لاعب ${hostClientIds.size + 1}/$playerCount"
+                                }
                             } else {
-                                network?.sendToClient(senderId, "room_full", "الغرفة مكتملة أو أن الدعوة تخص لاعبًا آخر")
+                                network?.sendToClient(senderId, "room_full", "الغرفة مكتملة أو أن الدعوة تخص لاعبًا غير مسجل في المباراة المحفوظة")
                             }
                         }
-                        "domino_action" -> if (isHost && senderId == hostClientId) applyHostAction(1, JSONObject(payload))
+                        "domino_action" -> if (isHost) {
+                            val player = hostClientIds.entries.firstOrNull { it.value == senderId }?.key
+                            if (player != null) applyHostAction(player, JSONObject(payload))
+                        }
                         "domino_seat" -> {
                             seat = payload.toIntOrNull() ?: -1
                             status = "تم تخصيص المقعد ${seat + 1}. في انتظار توزيع الأوراق."
+                        }
+                        "domino_wait" -> {
+                            publicState = null
+                            privateHand = null
+                            status = payload
                         }
                         "domino_public" -> {
                             publicState = JSONObject(payload)
@@ -239,10 +271,13 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
             }
             override fun onClientDisconnected(clientId: String) {
                 mainHandler.post {
-                    if (isHost && hostClientId == clientId) {
-                        hostClientId = null
-                        // Keep the authoritative board and remote player identity for a reconnect.
-                        status = "انقطع اتصال اللاعب الآخر. احتفظنا بالمباراة؛ يمكنه العودة بنفس الدعوة."
+                    if (isHost) {
+                        val disconnectedSeat = hostClientIds.entries.firstOrNull { it.value == clientId }?.key
+                        if (disconnectedSeat != null) {
+                            hostClientIds = hostClientIds - disconnectedSeat
+                            // Keep the saved stable ID so the same device can reclaim its seat.
+                            status = "انقطع اتصال اللاعب ${disconnectedSeat + 1}. احتفظنا بالمباراة؛ يمكنه العودة بنفس الدعوة."
+                        }
                     }
                 }
             }
@@ -270,7 +305,8 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val displayState = if (isHost) hostState else {
         val pub = publicState
         val hand = privateHand
-        if (pub != null && hand != null && seat in 0..1) clientDominoState(pub, hand, seat) else null
+        if (pub != null && hand != null && seat in 1 until (pub.optJSONArray("handCounts")?.length() ?: 0))
+            clientDominoState(pub, hand, seat) else null
     }
     val ownSeat = if (isHost) 0 else seat
     val ownHand = displayState?.hands?.getOrNull(ownSeat).orEmpty()
@@ -287,7 +323,7 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                 Spacer(Modifier.width(14.dp))
                 Column {
                     Text("دومينو أونلاين", color = OnlineIvory, fontSize = 23.sp)
-                    Text("مباراة بين هاتفين · Wi‑Fi / Hotspot", color = Color.LightGray, fontSize = 11.sp)
+                    Text("2 أو 4 لاعبين · Wi‑Fi / Hotspot", color = Color.LightGray, fontSize = 11.sp)
                 }
             }
             if (!connected || isHost) {
@@ -310,6 +346,10 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF102B24), RoundedCornerShape(15.dp)).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("إنشاء غرفة", color = OnlineIvory)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = playerCount == 2, onClick = { playerCount = 2 }, label = { Text("لاعبان") })
+                        FilterChip(selected = playerCount == 4, onClick = { playerCount = 4 }, label = { Text("4 لاعبين") })
+                    }
                     OutlinedTextField(value = roomName, onValueChange = { roomName = it.take(32) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("اسم الغرفة") })
                     if (roomMode != "JOIN") {
@@ -352,14 +392,14 @@ rooms.forEach { room ->
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             CircularProgressIndicator(color = OnlineGold)
-                            Text(if (isHost) "الغرفة جاهزة — انتظر انضمام اللاعب الثاني" else "جارٍ استلام مقعدك وقطعك من المضيف", color = OnlineIvory)
+                            Text(if (isHost) "الغرفة جاهزة — ${hostClientIds.size + 1}/$playerCount" else "جارٍ استلام مقعدك وقطعك من المضيف", color = OnlineIvory)
                         }
                     }
                 } else {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (ownSeat == 0) "أنت: اللاعب الأول" else "أنت: اللاعب الثاني", color = OnlineIvory)
-                        val opponentCount = if (isHost) displayState.hands[1].size else (publicState?.optJSONArray("handCounts")?.optInt(0) ?: 7)
-                        Text("قطع الخصم: $opponentCount", color = Color.LightGray, fontSize = 11.sp)
+                        Text("أنت: اللاعب ${ownSeat + 1} من ${displayState.playerCount}", color = OnlineIvory)
+                        Text("قطع اللاعبين: " + displayState.hands.mapIndexed { index, hand -> "ل${index + 1}: ${hand.size}" }.joinToString(" · "),
+                            color = Color.LightGray, fontSize = 10.sp)
                     }
                     Text("الدور: اللاعب ${displayState.currentPlayer + 1}", color = if (isMyTurn) OnlineGold else Color.LightGray)
                     Column(Modifier.weight(1f).fillMaxWidth().background(OnlineFelt, RoundedCornerShape(16.dp)).padding(10.dp),
@@ -423,7 +463,7 @@ rooms.forEach { room ->
                     }
                     if (displayState.finished && isHost) {
                         Button(onClick = {
-                            hostState = DominoesEngine.newGame(2)
+                            hostState = DominoesEngine.newGame(playerCount)
                             publishHostState()
                             status = "بدأت جولة جديدة"
                         }, modifier = Modifier.fillMaxWidth()) { Text("جولة جديدة") }
