@@ -431,22 +431,6 @@ rooms.forEach { room ->
                         OnlineDominoBoard(displayState, Modifier.weight(1f).fillMaxWidth())
                     }
 
-                        val count = displayState.hands[opponent].size
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text("اللاعب ${opponent + 1}", color = if (displayState.currentPlayer == opponent) OnlineGold else Color.LightGray, fontSize = 10.sp)
-                            Row(
-                                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                repeat(count.coerceAtMost(14)) { OnlineDominoBack() }
-                            }
-                            Text("$count", color = OnlineIvory, fontSize = 10.sp)
-                        }
-                    }
                     Text("قطعك (${ownHand.size})", color = OnlineIvory)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         ownHand.forEach { tile ->
