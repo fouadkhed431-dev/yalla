@@ -229,7 +229,7 @@ fun LudoOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                     maxPlayers = 4,
                     internetRoomCode = internetRoomCode,
                     onCreateInternet = { game, capacity, url -> status = "جاري إنشاء غرفة عبر الإنترنت..."; network?.createInternetRoom(game, capacity, url) },
-                    onJoinInternet = { code, url -> status = "جاري الانضمام إلى غرفة الإنترنت..."; network?.joinInternetRoom(code, "undefined", url) }
+                    onJoinInternet = { code, url -> status = "جاري الانضمام إلى غرفة الإنترنت..."; network?.joinInternetRoom(code, "Ludo", url) }
                     )
             }
             if (!connected) {
