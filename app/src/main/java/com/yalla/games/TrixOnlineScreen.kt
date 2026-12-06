@@ -146,7 +146,7 @@ fun TrixOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                     val arr = handsJson.getJSONArray(i)
                     List(arr.length()) { n -> trixLanCardFromJson(arr.getJSONObject(n)) }
                 }
-                val base = buildTrixLanClientState(pub, hands.firstOrNull().orEmpty(), 0)
+                val base = trixLanClientState(pub, hands.firstOrNull().orEmpty(), 0)
                 base.copy(hands = hands)
             }
         }.getOrNull()
