@@ -55,6 +55,7 @@ export class YallaRoom implements DurableObject {
    return new Response("ok");
   }
   const room:any=await this.state.storage.get("room"); if(!room)return new Response("room_not_found",{status:404});
+  if(Date.now()-Number(room.createdAt||0)>24*60*60*1000){await this.state.storage.deleteAll();return new Response("room_expired",{status:404});}
   if(url.pathname==="/join"&&request.method==="POST"){
    let b:any;try{b=await request.json()}catch{return new Response("invalid_json",{status:400})}
    const game=String(b.game||"");if(game!==room.game)return new Response("wrong_game",{status:409});
@@ -63,6 +64,7 @@ export class YallaRoom implements DurableObject {
    const existing=Object.values(players).find((p:any)=>p.id===playerId) as any;
    const active=Object.values(players).filter((p:any)=>p.connected).length;
    if(!existing&&Object.keys(players).length>=room.maxPlayers)return new Response("room_full",{status:409});
+   for(const [key,value] of Object.entries(tokens) as [string,any][])if(value.playerId===playerId)delete tokens[key];
    const playerToken=token();
    tokens[playerToken]={playerId,role:"player"};await this.state.storage.put("tokens",tokens);
    players[playerId]={id:playerId,role:"player",connected:false,lastSeen:Date.now()};await this.state.storage.put("players",players);
