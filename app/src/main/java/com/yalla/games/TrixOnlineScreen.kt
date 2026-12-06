@@ -135,8 +135,27 @@ fun TrixOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var clientSeats by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var hostState by remember { mutableStateOf<TrixState?>(null) }
+    val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
+    val restoredMatch = remember(savedMatches) {
+        runCatching {
+            savedMatches.getString("trix_snapshot", null)?.let { raw ->
+                val root = JSONObject(raw)
+                val pub = root.getJSONObject("public")
+                val handsJson = root.getJSONArray("hands")
+                val hands = List(handsJson.length()) { i ->
+                    val arr = handsJson.getJSONArray(i)
+                    List(arr.length()) { n -> trixLanCardFromJson(arr.getJSONObject(n)) }
+                }
+                val base = buildTrixLanClientState(pub, hands.firstOrNull().orEmpty(), 0)
+                base.copy(hands = hands)
+            }
+        }.getOrNull()
+    }
+    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(runCatching {
+        val ids = JSONObject(savedMatches.getString("trix_player_ids", "{}") ?: "{}")
+        (0 until 4).mapNotNull { seat -> ids.optString(seat.toString()).takeIf { it.isNotBlank() }?.let { seat to it } }.toMap()
+    }.getOrDefault(emptyMap())) }
+    var hostState by remember { mutableStateOf<TrixState?>(restoredMatch) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<TrixCard>?>(null) }
     var nextContractName by remember { mutableStateOf(TrixContract.QUEENS.name) }
@@ -154,6 +173,12 @@ fun TrixOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     }
     fun publish() {
         val state = hostState ?: return
+        runCatching {
+            val hands = JSONArray().apply { state.hands.forEach { hand -> put(JSONArray().apply { hand.forEach { put(trixLanCardJson(it)) } }) } }
+            val ids = JSONObject().apply { clientPlayerIds.forEach { (seat, playerId) -> put(seat.toString(), playerId) } }
+            savedMatches.edit().putString("trix_snapshot", JSONObject().put("public", JSONObject(trixLanPublicJson(state))).put("hands", hands).toString())
+                .putString("trix_player_ids", ids.toString()).apply()
+        }
         network?.broadcast("trix_public", trixLanPublicJson(state))
         clientSeats.forEach { (playerSeat, clientId) ->
             network?.sendToClient(clientId, "trix_hand", trixLanHandJson(state.hands[playerSeat]))
