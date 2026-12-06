@@ -114,6 +114,10 @@ class RelayRoomNetwork(
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 if (closed.get()) { webSocket.close(1000, "closed"); return }
                 listener.onConnected(hosting)
+                if (!hosting) {
+                    val joinPayload = JSONObject().put("playerId", playerId).toString()
+                    webSocket.send(JSONObject().put("type", "join").put("payload", joinPayload).toString())
+                }
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
