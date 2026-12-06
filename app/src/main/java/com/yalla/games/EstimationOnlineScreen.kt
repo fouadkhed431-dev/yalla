@@ -143,7 +143,7 @@ fun EstimationOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     fun publish() {
         val state = hostState ?: return
         runCatching {
-            val hands = JSONArray().apply { state.hands.forEach { hand -> put(JSONArray().apply { hand.forEach { put(estCardJson(it)) } }) } }
+            val hands = JSONArray().apply { state.hands.forEach { hand -> put(JSONArray().apply { hand.forEach { put(estOnlineCardJson(it)) } }) } }
             val ids = JSONObject().apply { clientPlayerIds.forEach { (seat, playerId) -> put(seat.toString(), playerId) } }
             savedMatches.edit().putString("estimation_snapshot", JSONObject().put("public", JSONObject(estOnlinePublicJson(state))).put("hands", hands).toString())
                 .putString("estimation_player_ids", ids.toString()).apply()
