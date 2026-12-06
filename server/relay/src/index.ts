@@ -60,7 +60,7 @@ export class YallaRoom implements DurableObject {
    const pair=new WebSocketPair();const client=pair[0],server=pair[1];server.accept();
    const players:any=(await this.state.storage.get("players"))||{};players[auth.playerId]={id:auth.playerId,role:auth.role,connected:true};await this.state.storage.put("players",players);
    const peers=this.state.getWebSockets();for(const peer of peers){try{peer.send(JSON.stringify({type:"presence",payload:JSON.stringify({playerId:auth.playerId,connected:true})}))}catch{}}
-   const snapshot=await this.state.storage.get("snapshot");if(snapshot)server.send(JSON.stringify({type:"snapshot",payload:snapshot}));
+   const snapshot=await this.state.storage.get("snapshot");if(snapshot)server.send(JSON.stringify({senderId:"host",type:"snapshot",payload:snapshot}));
    server.addEventListener("message",async event=>{
     try{
      const packet=JSON.parse(String(event.data));if(!packet||typeof packet.type!=="string"||typeof packet.payload!=="string"||packet.type.length>40||packet.payload.length>65536)return;
