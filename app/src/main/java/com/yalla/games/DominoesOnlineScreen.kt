@@ -362,7 +362,16 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                     onReconnect = { status = "جاري إعادة محاولة الاتصال..."; network?.reconnect() },
                     maxPlayers = 4,
                     internetRoomCode = internetRoomCode,
-                    onCreateInternet = { game, capacity, url -> status = "جاري إنشاء غرفة عبر الإنترنت..."; network?.createInternetRoom(game, capacity, url) },
+                    onCreateInternet = { game, capacity, url ->
+                        // A newly created room must not inherit a stale saved match from a previous room.
+                        hostState = null
+                        hostClientIds = emptyMap()
+                        clientPlayerIds = emptyMap()
+                        savedMatches.edit().remove("domino_state").remove("domino_player_ids")
+                            .remove("domino_remote_player").apply()
+                        status = "جاري إنشاء غرفة عبر الإنترنت..."
+                        network?.createInternetRoom(game, capacity, url)
+                    },
                     onJoinInternet = { code, url -> status = "جاري الانضمام إلى غرفة الإنترنت..."; network?.joinInternetRoom(code, "Dominoes", url) }
                     )
             }
@@ -378,6 +387,12 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                         modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("اسم الغرفة") })
                     if (roomMode != "JOIN") {
 Button(onClick = { withWifiPermission {
+                        // A new LAN room starts a clean match; saved state is only for explicit recovery.
+                        hostState = null
+                        hostClientIds = emptyMap()
+                        clientPlayerIds = emptyMap()
+                        savedMatches.edit().remove("domino_state").remove("domino_player_ids")
+                            .remove("domino_remote_player").apply()
                         status = "جاري تشغيل الغرفة..."
                         network?.startHosting(roomName.ifBlank { "Yalla Dominoes" })
                     } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
