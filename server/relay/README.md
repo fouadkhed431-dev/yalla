@@ -22,7 +22,8 @@ Room capacity is limited to 2–10. Tokens are private credentials and must neve
 2. From this directory run `npm install`.
 3. Run `npx wrangler login` once.
 4. Run `npm run typecheck`, then `npm run deploy`.
-5. Set the deployed Worker URL as the Android relay base URL in the app build configuration.
+5. Copy the deployed Worker URL (for example `https://yalla-room-relay.<your-subdomain>.workers.dev`).
+6. In the Yalla app, open the selected game's room panel, paste this URL into **عنوان خادم Yalla**, then create or join an internet room. The URL is saved on that device.
 
 Cloudflare account authorization and deployment are intentionally not automated here; no account credentials are stored in this repository.
 
@@ -30,4 +31,6 @@ Cloudflare account authorization and deployment are intentionally not automated 
 
 The Android client must create/join a room over HTTPS, then open the returned authenticated WebSocket. Game packets must preserve each game's existing packet types and payload JSON exactly. The host remains authoritative for game rules and must validate every incoming action before broadcasting. Do not treat a relay connection as proof that a game action is legal.
 
-The current Android app still uses `LocalRoomNetwork` TCP for local play. The relay is a backend foundation and is not active in the released APK until the Android transport adapter and room UI are connected to this API. Local Wi-Fi/Hotspot play remains independent and does not require internet.
+The Android app now includes a `RelayRoomNetwork` adapter wired through `LocalRoomNetwork`, and the game room controls expose internet-room creation, code entry, QR invitations, and deep-link joining. Local Wi-Fi/Hotspot TCP and NSD remain available independently and do not require internet.
+
+**Deployment is still required:** the relay Worker has not been deployed to a Cloudflare account from this repository. The app cannot create internet rooms until a real Worker URL is supplied. To enable the repository's one-click deployment workflow, add GitHub Actions repository secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then run `.github/workflows/relay-deploy.yml` from the Actions tab. The token needs permission to deploy Workers and manage the Durable Objects used by this Worker.
