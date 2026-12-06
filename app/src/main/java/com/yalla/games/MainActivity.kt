@@ -97,8 +97,8 @@ private fun YallaApp() {
                 "tarneeb" -> Game("Tarneeb Online", "طرنيب أونلاين", "Online", "4 players", "♠️", "Play across four phones")
                 "rummy" -> Game("Rummy Online", "رامي أونلاين", "Online", "2–4 players", "♦️", "Play across phones")
                 "estimation" -> Game("Estimation Online", "استيميشن أونلاين", "Online", "4 players", "🎴", "Play across four phones")
-                "41" -> Game("41 Online", "41 أونلاين", "Online", "4 players", "♠️", "Play across four phones")
-                "400" -> Game("400 Online", "أربعمية أونلاين", "Online", "4 players", "♥️", "Play across four phones")
+                "41", "fortyone" -> Game("41 Online", "41 أونلاين", "Online", "4 players", "♠️", "Play across four phones")
+                "400", "fourhundred" -> Game("400 Online", "أربعمية أونلاين", "Online", "4 players", "♥️", "Play across four phones")
                 "trix" -> Game("Trix Online", "تريكس أونلاين", "Online", "4 players", "🃏", "Play across four phones")
                 "tawla" -> Game("Tawla Online", "طاولة أونلاين", "Online", "2 players", "🎲", "Play across two phones")
                 else -> null
