@@ -82,10 +82,11 @@ private fun YallaApp() {
     var showRooms by remember { mutableStateOf(false) }
     var roomMode by remember { mutableStateOf("CREATE") }
     var tutorialGame by remember { mutableStateOf<String?>(null) }
+    var inviteAccepted by remember { mutableStateOf(false) }
     val incomingInvite = YallaPendingRoomInvite.invite
 
-    LaunchedEffect(incomingInvite) {
-        if (incomingInvite != null) {
+    LaunchedEffect(incomingInvite, inviteAccepted) {
+        if (incomingInvite != null && inviteAccepted) {
             val base = incomingInvite.game.removeSuffix(" Online")
             val gameInfo = when (base.lowercase()) {
                 "dominoes" -> Game("Dominoes Online", "دومينو أونلاين", "Online", "2 players", "🁣", "Play across two phones")
@@ -120,6 +121,18 @@ private fun YallaApp() {
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
             when {
+                incomingInvite != null && !inviteAccepted -> AlertDialog(
+                    onDismissRequest = { },
+                    title = { Text("دعوة للانضمام إلى غرفة Yalla") },
+                    text = { Text("اللعبة: ${incomingInvite.game.removeSuffix(" Online")}\nرمز الغرفة: ${incomingInvite.code.ifBlank { "دعوة محلية" }}\nهل تريد الانضمام؟") },
+                    confirmButton = { TextButton(onClick = { inviteAccepted = true }) { Text("موافقة وانضمام") } },
+                    dismissButton = { TextButton(onClick = {
+                        YallaPendingRoomInvite.consume()
+                        inviteAccepted = false
+                        showLanding = true
+                        selectedGame = null
+                    }) { Text("رفض") } }
+                )
                 tutorialGame != null -> GameTutorialScreen(game = tutorialGame!!, onBack = { tutorialGame = null; showRooms = true })
                 showLanding -> LandingScreen(
                     onCreateRoom = { roomMode = "CREATE"; showLanding = false; showRooms = true },
