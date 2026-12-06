@@ -58,6 +58,12 @@ export class YallaRoom implements DurableObject {
    const accessToken=url.searchParams.get("token")||"";const tokens:any=(await this.state.storage.get("tokens"))||{};const auth=tokens[accessToken];
    if(!auth)return new Response("unauthorized",{status:401});
    const pair=new WebSocketPair();const client=pair[0],server=pair[1];server.accept();
+   server.serializeAttachment({playerId:auth.playerId,role:auth.role});
+   // A reconnect replaces the previous socket for this identity.
+   for(const peer of this.state.getWebSockets()){
+    if(peer===server)continue;
+    try{const a=peer.deserializeAttachment() as {playerId?:string}|null;if(a?.playerId===auth.playerId)peer.close(4001,"replaced by reconnect")}catch{}
+   }
    const players:any=(await this.state.storage.get("players"))||{};players[auth.playerId]={id:auth.playerId,role:auth.role,connected:true};await this.state.storage.put("players",players);
    const peers=this.state.getWebSockets();for(const peer of peers){try{peer.send(JSON.stringify({type:"presence",payload:JSON.stringify({playerId:auth.playerId,connected:true})}))}catch{}}
    const snapshot=await this.state.storage.get("snapshot");if(snapshot)server.send(JSON.stringify({senderId:"host",type:"snapshot",payload:snapshot}));
@@ -65,11 +71,21 @@ export class YallaRoom implements DurableObject {
     try{
      const packet=JSON.parse(String(event.data));if(!packet||typeof packet.type!=="string"||typeof packet.payload!=="string"||packet.type.length>40||packet.payload.length>65536)return;
      if(packet.type==="snapshot"){if(auth.role!=="host")return;await this.state.storage.put("snapshot",packet.payload)}
+     const targetId=typeof packet.targetId==="string"?packet.targetId:null;
+     if(targetId&&auth.role!=="host")return;
      const wire=JSON.stringify({senderId:auth.playerId,type:packet.type,payload:packet.payload});
-     for(const peer of this.state.getWebSockets()){if(peer!==server){try{peer.send(wire)}catch{}}}
+     for(const peer of this.state.getWebSockets()){
+      if(peer===server)continue;
+      try{
+       if(targetId){const attachment=peer.deserializeAttachment() as {playerId?:string}|null;if(attachment?.playerId===targetId)peer.send(wire)}
+       else peer.send(wire);
+      }catch{}
+     }
     }catch{}
    });
-   const disconnect=async()=>{const latest:any=(await this.state.storage.get("players"))||{};if(latest[auth.playerId]){latest[auth.playerId].connected=false;await this.state.storage.put("players",latest)}
+   const disconnect=async()=>{const stillConnected=this.state.getWebSockets().some(peer=>{try{const a=peer.deserializeAttachment() as {playerId?:string}|null;return a?.playerId===auth.playerId}catch{return false}});
+    if(stillConnected)return;
+    const latest:any=(await this.state.storage.get("players"))||{};if(latest[auth.playerId]){latest[auth.playerId].connected=false;await this.state.storage.put("players",latest)}
     const wire=JSON.stringify({type:"presence",payload:JSON.stringify({playerId:auth.playerId,connected:false})});
     for(const peer of this.state.getWebSockets()){if(peer!==server){try{peer.send(wire)}catch{}}}
    };
