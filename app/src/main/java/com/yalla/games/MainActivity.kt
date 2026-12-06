@@ -134,7 +134,7 @@ private fun YallaApp() {
                         selectedGame = null
                     }) { Text("رفض") } }
                 )
-                tutorialGame != null -> GameTutorialScreen(game = tutorialGame!!, onBack = { tutorialGame = null; showRooms = false })
+                tutorialGame != null -> GameTutorialScreen(game = tutorialGame!!, onBack = { tutorialGame = null; showRooms = false }, onStart = { tutorialGame = null; showRooms = false })
                 showLanding -> LandingScreen(
                     onCreateRoom = { roomMode = "CREATE"; showLanding = false; showRooms = true },
                     onJoinRoom = { roomMode = "JOIN"; showLanding = false; showRooms = true }

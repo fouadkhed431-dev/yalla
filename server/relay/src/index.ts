@@ -86,7 +86,13 @@ export class YallaRoom implements DurableObject {
     try{const a=peer.deserializeAttachment() as {playerId?:string}|null;if(a?.playerId===auth.playerId)peer.close(4001,"replaced by reconnect")}catch{}
    }
    const players:any=(await this.state.storage.get("players"))||{};players[auth.playerId]={id:auth.playerId,role:auth.role,connected:true,lastSeen:Date.now()};await this.state.storage.put("players",players);
-   const peers=this.state.getWebSockets();for(const peer of peers){try{peer.send(JSON.stringify({type:"presence",payload:JSON.stringify({playerId:auth.playerId,connected:true})}))}catch{}}
+   const peers=this.state.getWebSockets();
+   for(const peer of peers){try{peer.send(JSON.stringify({type:"presence",payload:JSON.stringify({playerId:auth.playerId,connected:true})}))}catch{}}
+   // The relay announces the new player to existing clients; game screens can then assign a seat.
+   if(auth.role==="player"){
+    const joinWire=JSON.stringify({senderId:auth.playerId,type:"join",payload:JSON.stringify({playerId:auth.playerId})});
+    for(const peer of peers){if(peer!==server){try{peer.send(joinWire)}catch{}}}
+   }
    const snapshot=await this.state.storage.get("snapshot");if(snapshot)server.send(JSON.stringify({senderId:"host",type:"snapshot",payload:snapshot}));
    server.addEventListener("message",async event=>{
     try{

@@ -130,10 +130,6 @@ class RelayRoomNetwork(
                     roomReadyDelivered = true
                     listener.onRoomReady(roomCode.orEmpty(), pendingJoinUrl, hosting)
                 }
-                if (!hosting) {
-                    val joinPayload = JSONObject().put("playerId", playerId).toString()
-                    webSocket.send(JSONObject().put("type", "join").put("payload", joinPayload).toString())
-                }
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {

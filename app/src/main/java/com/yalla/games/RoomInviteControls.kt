@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -102,15 +103,18 @@ fun RoomInviteControls(
     var networkHelp by remember { mutableStateOf(false) }
     LaunchedEffect(gameKey, pendingInvite, relayUrl) {
         if (pendingInvite != null && pendingInvite.game.equals(gameKey, ignoreCase = true)) {
+            // Allow the game screen to initialize its network manager before starting the invite.
+            delay(450)
             if (pendingInvite.mode == "internet") {
                 internetCodeInput = pendingInvite.code
-                if (relayUrl.startsWith("https://") || relayUrl.startsWith("http://")) onJoinInternet(pendingInvite.code, relayUrl.trim())
-                else scanMessage = "أدخل عنوان خادم Yalla في الحقل أعلاه ثم اضغط انضمام."
+                if (relayUrl.startsWith("https://") || relayUrl.startsWith("http://")) {
+                    onJoinInternet(pendingInvite.code, relayUrl.trim())
+                    YallaPendingRoomInvite.consume()
+                } else scanMessage = "أدخل عنوان خادم Yalla في الحقل أعلاه ثم اضغط انضمام."
             } else {
                 onJoin(pendingInvite.host, pendingInvite.port)
                 YallaPendingRoomInvite.consume()
             }
-            if (pendingInvite.mode == "internet" && (relayUrl.startsWith("https://") || relayUrl.startsWith("http://"))) YallaPendingRoomInvite.consume()
         }
     }
     val invite = remember(gameKey, hostAddress, port) {

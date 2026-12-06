@@ -146,7 +146,7 @@ private fun tutorialQuiz(game: String, step: Int): TutorialQuiz {
 }
 
 @Composable
-fun GameTutorialScreen(game: String, onBack: () -> Unit) {
+fun GameTutorialScreen(game: String, onBack: () -> Unit, onStart: () -> Unit = onBack) {
     val steps = remember(game) { tutorialSteps(game) }
     var index by remember(game) { mutableIntStateOf(0) }
     val step = steps[index]
@@ -159,7 +159,7 @@ fun GameTutorialScreen(game: String, onBack: () -> Unit) {
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("‹ رجوع", color = Color(0xFFE0BD75), modifier = Modifier.clickable(onClick = onBack))
-                Text("تخطي الشرح", color = Color(0xFFE0BD75), modifier = Modifier.clickable(onClick = onBack))
+                Text("تخطي الشرح", color = Color(0xFFE0BD75), modifier = Modifier.clickable(onClick = onStart))
             }
             Text("LEARN TO PLAY", color = Color(0xFFE0BD75), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Text(game.removeSuffix(" Online"), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
@@ -218,7 +218,7 @@ fun GameTutorialScreen(game: String, onBack: () -> Unit) {
                     Text("السابق")
                 }
                 Button(
-                    onClick = { if (index < steps.lastIndex) index++ else onBack() },
+                    onClick = { if (index < steps.lastIndex) index++ else onStart() },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC69A48), contentColor = Color(0xFF090D18))
                 ) { Text(if (index == steps.lastIndex) "ابدأ اللعب" else "التالي", fontWeight = FontWeight.Bold) }
