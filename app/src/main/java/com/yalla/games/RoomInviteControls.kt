@@ -89,13 +89,6 @@ fun RoomInviteControls(
 ) {
     val context = LocalContext.current
     val pendingInvite = YallaPendingRoomInvite.invite
-    LaunchedEffect(gameKey, pendingInvite) {
-        if (pendingInvite != null && pendingInvite.game.equals(gameKey, ignoreCase = true)) {
-            if (pendingInvite.mode == "internet") onJoinInternet(pendingInvite.code, context.getSharedPreferences("yalla_relay_config",0).getString("base_url","").orEmpty())
-            else onJoin(pendingInvite.host, pendingInvite.port)
-            YallaPendingRoomInvite.consume()
-        }
-    }
     var showQr by remember { mutableStateOf(false) }
     var showInternetQr by remember { mutableStateOf(false) }
     var internetCodeInput by remember { mutableStateOf("") }
@@ -106,6 +99,19 @@ fun RoomInviteControls(
     var scanMessage by remember { mutableStateOf("") }
     var showManual by remember { mutableStateOf(false) }
     var networkHelp by remember { mutableStateOf(false) }
+    LaunchedEffect(gameKey, pendingInvite, relayUrl) {
+        if (pendingInvite != null && pendingInvite.game.equals(gameKey, ignoreCase = true)) {
+            if (pendingInvite.mode == "internet") {
+                internetCodeInput = pendingInvite.code
+                if (relayUrl.startsWith("https://")) onJoinInternet(pendingInvite.code, relayUrl.trim())
+                else scanMessage = "أدخل عنوان خادم Yalla في الحقل أعلاه ثم اضغط انضمام."
+            } else {
+                onJoin(pendingInvite.host, pendingInvite.port)
+                YallaPendingRoomInvite.consume()
+            }
+            if (pendingInvite.mode == "internet" && relayUrl.startsWith("https://")) YallaPendingRoomInvite.consume()
+        }
+    }
     val invite = remember(gameKey, hostAddress, port) {
         if (hostAddress.isNotBlank() && port in 1..65535) YallaRoomInvite(gameKey, hostAddress, port) else null
     }
@@ -115,7 +121,11 @@ fun RoomInviteControls(
         when {
             decoded == null -> scanMessage = "لم يتم العثور على رمز غرفة صالح."
             decoded.game != gameKey -> scanMessage = "هذا الرمز خاص بلعبة ${decoded.game}، افتح اللعبة المطابقة أولاً."
-            decoded.mode == "internet" -> { scanMessage = "جاري الاتصال عبر الإنترنت..."; onJoinInternet(decoded.code, relayUrl) }
+            decoded.mode == "internet" -> {
+                internetCodeInput = decoded.code
+                if (relayUrl.startsWith("https://")) { scanMessage = "جاري الاتصال عبر الإنترنت..."; onJoinInternet(decoded.code, relayUrl) }
+                else scanMessage = "أدخل عنوان خادم Yalla أولاً."
+            }
             else -> { scanMessage = "جاري الاتصال بالغرفة..."; onJoin(decoded.host, decoded.port) }
         }
     }
