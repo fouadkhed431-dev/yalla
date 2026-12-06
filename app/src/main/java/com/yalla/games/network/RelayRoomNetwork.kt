@@ -126,6 +126,15 @@ class RelayRoomNetwork(
                 reconnectAttempts.set(0)
                 reconnectPending.set(false)
                 listener.onConnected(hosting)
+                // Explicit client handshake: the host also receives a join request from
+                // the player socket, in addition to the relay's server-side presence event.
+                // The game host handles duplicate join notifications idempotently.
+                if (!hosting) {
+                    webSocket.send(JSONObject()
+                        .put("type", "join")
+                        .put("payload", JSONObject().put("playerId", playerId).toString())
+                        .toString())
+                }
                 if (!roomReadyDelivered) {
                     roomReadyDelivered = true
                     listener.onRoomReady(roomCode.orEmpty(), pendingJoinUrl, hosting)
