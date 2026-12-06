@@ -412,7 +412,7 @@ Button(onClick = { withWifiPermission {
                     } }, modifier = Modifier.fillMaxWidth()) { Text("استضافة مباراة") }
 }
                     Divider(color = Color.White.copy(alpha = .15f))
-                    if (roomMode != "CREATE") {
+                    if (roomMode == "BOTH") {
 Button(onClick = { withWifiPermission {
                         rooms = emptyList()
                         status = "جاري البحث عن الغرف..."
@@ -421,7 +421,7 @@ Button(onClick = { withWifiPermission {
                         Text("البحث عن مباراة")
                     }
 }
-                    if (roomMode != "CREATE") {
+                    if (roomMode == "BOTH") {
 rooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().background(Color(0xFF1B3A30), RoundedCornerShape(10.dp)).padding(9.dp),
                             verticalAlignment = Alignment.CenterVertically) {
