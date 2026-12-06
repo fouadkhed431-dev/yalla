@@ -38,6 +38,7 @@ class LocalRoomNetwork(
         fun onDisconnected(reason: String) {}
         fun onClientDisconnected(clientId: String) { onDisconnected("انقطع اتصال لاعب من الغرفة") }
         fun onError(message: String) {}
+        fun onInternetRoomReady(roomCode: String, joinUrl: String, isHost: Boolean) {}
     }
 
     private val appContext = context.applicationContext
@@ -57,6 +58,8 @@ class LocalRoomNetwork(
     @Volatile private var lastPort: Int = -1
     @Volatile private var intentionalClientDisconnect = false
     @Volatile private var isHosting = false
+    @Volatile private var relayNetwork: RelayRoomNetwork? = null
+    @Volatile private var internetMode = false
     @Volatile private var serviceRegistered = false
     @Volatile private var discoveryStarted = false
     private var registrationListener: NsdManager.RegistrationListener? = null
@@ -92,7 +95,48 @@ class LocalRoomNetwork(
             ?.hostAddress.orEmpty()
     } catch (_: Exception) { "" }
 
+    fun createInternetRoom(game: String, maxPlayers: Int, relayBaseUrl: String) {
+        check(!closed.get()) { "Room network is closed" }
+        require(relayBaseUrl.startsWith("https://") || relayBaseUrl.startsWith("http://")) { "عنوان خادم الإنترنت غير صحيح" }
+        stopRelay()
+        internetMode = true
+        relayNetwork = RelayRoomNetwork(appContext, object : RelayRoomNetwork.Listener {
+            override fun onConnected(isHost: Boolean) = listener.onConnected(isHost)
+            override fun onPacket(senderId: String, type: String, payload: String) = listener.onPacket(senderId, type, payload)
+            override fun onDisconnected(reason: String) = listener.onDisconnected(reason)
+            override fun onClientDisconnected(clientId: String) = listener.onClientDisconnected(clientId)
+            override fun onError(message: String) = listener.onError(message)
+            override fun onRoomReady(roomCode: String, joinUrl: String, isHost: Boolean) =
+                listener.onInternetRoomReady(roomCode, joinUrl, isHost)
+        }, relayBaseUrl).also { it.createRoom(game, maxPlayers) }
+    }
+
+    fun joinInternetRoom(roomCode: String, game: String, relayBaseUrl: String) {
+        check(!closed.get()) { "Room network is closed" }
+        require(relayBaseUrl.startsWith("https://") || relayBaseUrl.startsWith("http://")) { "عنوان خادم الإنترنت غير صحيح" }
+        stopRelay()
+        internetMode = true
+        relayNetwork = RelayRoomNetwork(appContext, object : RelayRoomNetwork.Listener {
+            override fun onConnected(isHost: Boolean) = listener.onConnected(isHost)
+            override fun onPacket(senderId: String, type: String, payload: String) = listener.onPacket(senderId, type, payload)
+            override fun onDisconnected(reason: String) = listener.onDisconnected(reason)
+            override fun onClientDisconnected(clientId: String) = listener.onClientDisconnected(clientId)
+            override fun onError(message: String) = listener.onError(message)
+            override fun onRoomReady(roomCode: String, joinUrl: String, isHost: Boolean) =
+                listener.onInternetRoomReady(roomCode, joinUrl, isHost)
+        }, relayBaseUrl).also { it.joinRoom(roomCode, game) }
+    }
+
+    private fun stopRelay() {
+        relayNetwork?.close()
+        relayNetwork = null
+        internetMode = false
+    }
+
+    fun currentInternetRoomCode(): String? = relayNetwork?.currentRoomCode()
+
     fun startHosting(roomName: String = "Yalla Room") {
+        stopRelay()
         check(!closed.get()) { "Room network is closed" }
         if (isHosting) return
         executor.execute {
@@ -183,6 +227,7 @@ class LocalRoomNetwork(
     }
 
     fun joinRoom(host: String, port: Int) {
+        stopRelay()
         check(!closed.get()) { "Room network is closed" }
         require(host.isNotBlank() && host.length <= 255) { "Invalid room address" }
         require(port in 1..65535) { "Invalid room port" }
@@ -271,6 +316,7 @@ class LocalRoomNetwork(
     }
 
     fun send(type: String, payload: String) {
+        if (internetMode) { relayNetwork?.send(type, payload); return }
         val writer = clientWriter
         if (writer != null && clientSocket?.isClosed == false) {
             try {
@@ -285,6 +331,7 @@ class LocalRoomNetwork(
 
     /** Host-only: send private data (for example a player's hand) to one connected client. */
     fun sendToClient(clientId: String, type: String, payload: String) {
+        if (internetMode) { relayNetwork?.sendToClient(clientId, type, payload); return }
         if (!isHosting) {
             listener.onError("الإرسال الخاص متاح لمستضيف الغرفة فقط")
             return
@@ -303,10 +350,11 @@ class LocalRoomNetwork(
     }
 
     /** Stable host-side connection IDs, suitable for assigning room seats. */
-    fun connectedClientIds(): Set<String> = clients.keys.toSet()
+    fun connectedClientIds(): Set<String> = if (internetMode) relayNetwork?.connectedClientIds().orEmpty() else clients.keys.toSet()
 
     /** Host-only: broadcast the authoritative state to all connected players. */
     fun broadcast(type: String, payload: String) {
+        if (internetMode) { relayNetwork?.broadcast(type, payload); return }
         if (!isHosting) {
             listener.onError("إرسال للجميع متاح لمستضيف الغرفة فقط")
             return
@@ -393,6 +441,7 @@ class LocalRoomNetwork(
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        stopRelay()
         stopDiscovery()
         registrationListener?.let {
             try { nsd.unregisterService(it) } catch (_: Exception) {}
