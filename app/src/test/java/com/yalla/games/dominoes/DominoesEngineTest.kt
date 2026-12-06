@@ -85,10 +85,10 @@ class DominoesEngineTest {
     @Test fun fourPlayerTurnOrderCyclesAroundTheTable() {
         val state = DominoState(
             hands = listOf(
-                listOf(DominoTile(1, 6, 6)),
-                listOf(DominoTile(2, 6, 5)),
-                listOf(DominoTile(3, 5, 4)),
-                listOf(DominoTile(4, 4, 3))
+                listOf(DominoTile(1, 6, 6), DominoTile(11, 0, 0)),
+                listOf(DominoTile(2, 6, 5), DominoTile(12, 0, 0)),
+                listOf(DominoTile(3, 5, 4), DominoTile(13, 0, 0)),
+                listOf(DominoTile(4, 4, 3), DominoTile(14, 0, 0))
             ),
             boneyard = emptyList(),
             currentPlayer = 0
@@ -100,8 +100,8 @@ class DominoesEngineTest {
         val third = DominoesEngine.play(second, 2, 3, EndSide.RIGHT)
         assertEquals(3, third.currentPlayer)
         val fourth = DominoesEngine.play(third, 3, 4, EndSide.RIGHT)
-        assertTrue(fourth.finished)
-        assertEquals(3, fourth.winner)
+        assertFalse(fourth.finished)
+        assertEquals(0, fourth.currentPlayer)
     }
 
     @Test fun matchingTileCanBePlacedOnBothEndsWhenBothMatch() {
