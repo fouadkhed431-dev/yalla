@@ -23,31 +23,37 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.integration.android.IntentIntegrator
 
-internal data class YallaRoomInvite(val game: String, val host: String, val port: Int) {
-    fun encode() = "YALLA_ROOM|1|$game|$host|$port"
-    fun encodeLink(): String = Uri.Builder().scheme("yalla").authority("join")
-        .appendQueryParameter("game", game).appendQueryParameter("host", host)
-        .appendQueryParameter("port", port.toString()).build().toString()
-
-    companion object {
-        fun decode(raw: String): YallaRoomInvite? {
-            val value = raw.trim()
-            if (value.startsWith("yalla://", ignoreCase = true)) {
-                val uri = runCatching { Uri.parse(value) }.getOrNull() ?: return null
-                if (uri.scheme != "yalla" || uri.host != "join") return null
-                val port = uri.getQueryParameter("port")?.toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
-                val host = uri.getQueryParameter("host")?.takeIf { it.isNotBlank() && it.length <= 64 } ?: return null
-                val game = uri.getQueryParameter("game")?.takeIf { it.isNotBlank() && it.length <= 24 } ?: return null
-                return YallaRoomInvite(game, host, port)
-            }
-            val p = value.split("|")
-            if (p.size != 5 || p[0] != "YALLA_ROOM" || p[1] != "1") return null
-            val port = p[4].toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
-            val host = p[3].takeIf { it.isNotBlank() && it.length <= 64 } ?: return null
-            val game = p[2].takeIf { it.isNotBlank() && it.length <= 24 } ?: return null
-            return YallaRoomInvite(game, host, port)
-        }
+internal data class YallaRoomInvite(val game:String,val host:String="",val port:Int=-1,val mode:String="local",val code:String="") {
+ fun encodeLink():String {
+  val u=Uri.Builder().scheme("yalla").authority("join").appendQueryParameter("game",game).appendQueryParameter("mode",mode)
+  if(mode=="internet")u.appendQueryParameter("code",code) else u.appendQueryParameter("host",host).appendQueryParameter("port",port.toString())
+  return u.build().toString()
+ }
+ companion object {
+  fun decode(raw:String):YallaRoomInvite? {
+   val v=raw.trim()
+   if(v.startsWith("yalla://",true)){
+    val u=runCatching{Uri.parse(v)}.getOrNull()?:return null
+    if(u.scheme!="yalla"||u.host!="join")return null
+    val g=u.getQueryParameter("game")?.takeIf{it.isNotBlank()&&it.length<=24}?:return null
+    if(u.getQueryParameter("mode")=="internet"){
+     val c=u.getQueryParameter("code")?.uppercase()?.takeIf{it.matches(Regex("[A-Z0-9]{6}"))}?:return null
+     return YallaRoomInvite(game=g,mode="internet",code=c)
     }
+    val h=u.getQueryParameter("host")?.takeIf{it.isNotBlank()&&it.length<=255}?:return null
+    val p=u.getQueryParameter("port")?.toIntOrNull()?.takeIf{it in 1..65535}?:return null
+    return YallaRoomInvite(game=g,host=h,port=p)
+   }
+   val p=v.split("|")
+   if(p.size==5&&p[0]=="YALLA_ROOM"&&p[1]=="1"){
+    val g=p[2].takeIf{it.isNotBlank()&&it.length<=24}?:return null
+    val h=p[3].takeIf{it.isNotBlank()&&it.length<=255}?:return null
+    val port=p[4].toIntOrNull()?.takeIf{it in 1..65535}?:return null
+    return YallaRoomInvite(game=g,host=h,port=port)
+   }
+   return null
+  }
+ }
 }
 
 internal object YallaPendingRoomInvite {
@@ -75,17 +81,25 @@ fun RoomInviteControls(
     onJoin: (String, Int) -> Unit,
     allowJoin: Boolean = true,
     canReconnect: Boolean = false,
-    onReconnect: (() -> Unit)? = null
+    onReconnect: (() -> Unit)? = null,
+    maxPlayers: Int = 4,
+    internetRoomCode: String? = null,
+    onCreateInternet: (String, Int, String) -> Unit = { _, _, _ -> },
+    onJoinInternet: (String, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val pendingInvite = YallaPendingRoomInvite.invite
     LaunchedEffect(gameKey, pendingInvite) {
         if (pendingInvite != null && pendingInvite.game.equals(gameKey, ignoreCase = true)) {
-            onJoin(pendingInvite.host, pendingInvite.port)
+            if (pendingInvite.mode == "internet") onJoinInternet(pendingInvite.code, relayUrl)
+            else onJoin(pendingInvite.host, pendingInvite.port)
             YallaPendingRoomInvite.consume()
         }
     }
     var showQr by remember { mutableStateOf(false) }
+    var showInternetQr by remember { mutableStateOf(false) }
+    var internetCodeInput by remember { mutableStateOf("") }
+    var relayUrl by remember { mutableStateOf(context.getSharedPreferences("yalla_relay_config",0).getString("base_url","").orEmpty()) }
     var pastedInvite by remember { mutableStateOf("") }
     var manualHost by remember { mutableStateOf("") }
     var manualPort by remember { mutableStateOf("") }
@@ -101,6 +115,7 @@ fun RoomInviteControls(
         when {
             decoded == null -> scanMessage = "لم يتم العثور على رمز غرفة صالح."
             decoded.game != gameKey -> scanMessage = "هذا الرمز خاص بلعبة ${decoded.game}، افتح اللعبة المطابقة أولاً."
+            decoded.mode == "internet" -> { scanMessage = "جاري الاتصال عبر الإنترنت..."; onJoinInternet(decoded.code, relayUrl) }
             else -> { scanMessage = "جاري الاتصال بالغرفة..."; onJoin(decoded.host, decoded.port) }
         }
     }
@@ -119,6 +134,44 @@ fun RoomInviteControls(
         clipboard.setPrimaryClip(ClipData.newPlainText("Yalla room invite", value))
         scanMessage = "تم نسخ بيانات الدعوة."
     }
+
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text("غرف الإنترنت — العب مع أصدقائك من أي مكان", color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
+        OutlinedTextField(value = relayUrl, onValueChange = {
+            relayUrl = it.take(240)
+            context.getSharedPreferences("yalla_relay_config",0).edit().putString("base_url",relayUrl.trim()).apply()
+        }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("عنوان خادم Yalla") },
+            placeholder = { Text("https://your-worker.workers.dev") })
+        if (internetRoomCode != null && isHost) {
+            Text("رمز الغرفة: $internetRoomCode", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp)
+            OutlinedButton(onClick = { showInternetQr = true }, modifier = Modifier.fillMaxWidth()) { Text("مشاركة رابط / QR") }
+            if (showInternetQr) {
+                val link = YallaRoomInvite(gameKey, mode = "internet", code = internetRoomCode).encodeLink()
+                val bitmap = yallaQrBitmap(link)
+                AlertDialog(onDismissRequest = { showInternetQr = false }, title = { Text("دعوة أصدقاء من أي مكان") },
+                    text = { Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if(bitmap!=null) Image(bitmap.asImageBitmap(),null,Modifier.size(220.dp))
+                        Text("رمز الغرفة: $internetRoomCode")
+                    } },
+                    confirmButton = { TextButton(onClick = {
+                        val send=Intent(Intent.ACTION_SEND).apply { type="text/plain"; putExtra(Intent.EXTRA_TEXT,"انضم إلى Yalla $gameKey\n$link") }
+                        context.startActivity(Intent.createChooser(send,"مشاركة دعوة Yalla"))
+                    }) { Text("مشاركة") } },
+                    dismissButton = { TextButton(onClick={showInternetQr=false}) { Text("إغلاق") } })
+            }
+        } else if (!isHost) {
+            if (roomMode != "JOIN") Button(onClick = {
+                if(relayUrl.startsWith("https://")||relayUrl.startsWith("http://")) onCreateInternet(gameKey,maxPlayers,relayUrl.trim())
+                else scanMessage="أدخل عنوان خادم Yalla الصحيح أولاً."
+            }, enabled=relayUrl.startsWith("https://")||relayUrl.startsWith("http://"), modifier=Modifier.fillMaxWidth()) { Text("إنشاء غرفة عبر الإنترنت") }
+            if (roomMode != "CREATE" && allowJoin) {
+                OutlinedTextField(value=internetCodeInput,onValueChange={internetCodeInput=it.uppercase().filter(Char::isLetterOrDigit).take(6)},
+                    modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("رمز غرفة الإنترنت")})
+                Button(onClick={onJoinInternet(internetCodeInput,relayUrl.trim())},enabled=internetCodeInput.length==6&&relayUrl.startsWith("https://"),modifier=Modifier.fillMaxWidth()) { Text("انضمام إلى غرفة الإنترنت") }
+            }
+        }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(onClick = { openHotspotSettings() }, modifier = Modifier.fillMaxWidth()) {
             Text("إعداد نقطة اتصال الهاتف (بدون إنترنت)")
