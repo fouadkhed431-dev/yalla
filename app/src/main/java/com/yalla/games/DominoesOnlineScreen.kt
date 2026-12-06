@@ -130,8 +130,13 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var playerCount by remember { mutableIntStateOf(restoredDominoState?.playerCount ?: 2) }
     var hostClientIds by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
     var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(runCatching {
-        val obj = JSONObject(savedMatches.getString("domino_player_ids", "{}") ?: "{}")
-        buildMap { obj.keys().forEach { key -> put(key.toInt(), obj.getString(key)) } }
+        val stored = savedMatches.getString("domino_player_ids", null)
+        if (stored != null) {
+            val obj = JSONObject(stored)
+            buildMap { obj.keys().forEach { key -> put(key.toInt(), obj.getString(key)) } }
+        } else {
+            savedMatches.getString("domino_remote_player", null)?.let { mapOf(1 to it) } ?: emptyMap()
+        }
     }.getOrDefault(emptyMap())) }
     var hostState by remember { mutableStateOf<DominoState?>(restoredDominoState) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
@@ -155,8 +160,11 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
 
     fun publishHostState() {
         val state = hostState ?: return
+        val ids = JSONObject().apply {
+            clientPlayerIds.forEach { (playerSeat, stableId) -> put(playerSeat.toString(), stableId) }
+        }
         savedMatches.edit().putString("domino_state", dominoFullStateJson(state))
-            .putString("domino_remote_player", remotePlayerStableId).apply()
+            .putString("domino_player_ids", ids.toString()).remove("domino_remote_player").apply()
         network?.broadcast("domino_public", dominoPublicState(state))
         hostClientIds.forEach { (playerSeat, clientId) ->
             network?.sendToClient(clientId, "domino_hand", dominoPrivateHand(state.hands[playerSeat]))
