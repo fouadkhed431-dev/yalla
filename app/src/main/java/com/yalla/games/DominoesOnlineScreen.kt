@@ -121,6 +121,7 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
+    var internetRoomCode by remember { mutableStateOf<String?>(null) }
     var rooms by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
     var roomName by remember { mutableStateOf("Yalla Dominoes") }
     var status by remember { mutableStateOf(if (restoredDominoState != null) "تم العثور على مباراة دومينو محفوظة. استضف غرفة جديدة لاستكمالها." else "أنشئ غرفة أو ابحث عن غرفة صديقك على نفس شبكة Wi‑Fi أو Hotspot.") }
@@ -196,6 +197,9 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
 
     DisposableEffect(context) {
         val manager = LocalRoomNetwork(context, object : LocalRoomNetwork.Listener {
+            override fun onInternetRoomReady(roomCode: String, joinUrl: String, isHost: Boolean) {
+                mainHandler.post { internetRoomCode = roomCode; status = if (isHost) "غرفة الإنترنت جاهزة: $roomCode" else "انضممت إلى غرفة الإنترنت: $roomCode" }
+            }
             override fun onRoomFound(name: String, host: String, port: Int) {
                 mainHandler.post { rooms = rooms.filterNot { it.first == name } + Triple(name, host, port) }
             }
@@ -347,7 +351,11 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                     },
                     allowJoin = roomMode != "CREATE",
                     canReconnect = network?.canReconnect() == true,
-                    onReconnect = { status = "جاري إعادة محاولة الاتصال..."; network?.reconnect() }
+                    onReconnect = { status = "جاري إعادة محاولة الاتصال..."; network?.reconnect() },
+                    maxPlayers = 4,
+                    internetRoomCode = internetRoomCode,
+                    onCreateInternet = { game, capacity, url -> status = "جاري إنشاء غرفة عبر الإنترنت..."; network?.createInternetRoom(game, capacity, url) },
+                    onJoinInternet = { code, url -> status = "جاري الانضمام إلى غرفة الإنترنت..."; network?.joinInternetRoom(code, "undefined", url) }
                     )
             }
             if (!connected) {
