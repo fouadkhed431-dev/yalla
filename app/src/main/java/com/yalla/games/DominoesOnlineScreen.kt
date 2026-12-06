@@ -427,6 +427,23 @@ rooms.forEach { room ->
                         Text("المخزن: ${displayState.boneyard.size} · ${displayState.message}", color = Color.White, fontSize = 11.sp)
                         Text("نقاط الجولة: ${displayState.roundPoints}", color = OnlineGold)
                     }
+                    displayState.hands.indices.filter { it != ownSeat }.forEach { opponent ->
+                        val count = displayState.hands[opponent].size
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("اللاعب ${opponent + 1}", color = if (displayState.currentPlayer == opponent) OnlineGold else Color.LightGray, fontSize = 10.sp)
+                            Row(
+                                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                repeat(count.coerceAtMost(14)) { OnlineDominoBack() }
+                            }
+                            Text("$count", color = OnlineIvory, fontSize = 10.sp)
+                        }
+                    }
                     Text("قطعك (${ownHand.size})", color = OnlineIvory)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         ownHand.forEach { tile ->
@@ -483,6 +500,21 @@ rooms.forEach { room ->
     }
 }
 
+
+@Composable
+private fun OnlineDominoBack() {
+    Box(
+        Modifier.width(22.dp).height(35.dp)
+            .shadow(2.dp, RoundedCornerShape(4.dp))
+            .background(Color(0xFF182B39), RoundedCornerShape(4.dp))
+            .border(1.dp, OnlineGold.copy(alpha = 0.75f), RoundedCornerShape(4.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier.size(7.dp).background(OnlineGold, RoundedCornerShape(50))
+        )
+    }
+}
 
 @Composable
 private fun OnlineDominoTile(
