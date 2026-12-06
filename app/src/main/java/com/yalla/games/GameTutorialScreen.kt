@@ -157,7 +157,10 @@ fun GameTutorialScreen(game: String, onBack: () -> Unit) {
             Modifier.fillMaxSize().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("‹ رجوع", color = Color(0xFFE0BD75), modifier = Modifier.clickable(onClick = onBack))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("‹ رجوع", color = Color(0xFFE0BD75), modifier = Modifier.clickable(onClick = onBack))
+                Text("تخطي الشرح", color = Color(0xFFE0BD75), modifier = Modifier.clickable(onClick = onBack))
+            }
             Text("LEARN TO PLAY", color = Color(0xFFE0BD75), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Text(game.removeSuffix(" Online"), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
             Text("جولة تعليمية تفاعلية", color = Color(0xFF9AA4B5), fontSize = 14.sp)
@@ -215,10 +218,10 @@ fun GameTutorialScreen(game: String, onBack: () -> Unit) {
                     Text("السابق")
                 }
                 Button(
-                    onClick = { if (index < steps.lastIndex) index++ else index = 0 },
+                    onClick = { if (index < steps.lastIndex) index++ else onBack() },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC69A48), contentColor = Color(0xFF090D18))
-                ) { Text(if (index == steps.lastIndex) "إعادة الجولة" else "التالي", fontWeight = FontWeight.Bold) }
+                ) { Text(if (index == steps.lastIndex) "ابدأ اللعب" else "التالي", fontWeight = FontWeight.Bold) }
             }
         }
     }

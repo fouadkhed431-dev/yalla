@@ -82,7 +82,7 @@ private fun YallaApp() {
     var showRooms by remember { mutableStateOf(false) }
     var roomMode by remember { mutableStateOf("CREATE") }
     var tutorialGame by remember { mutableStateOf<String?>(null) }
-    var inviteAccepted by remember { mutableStateOf(false) }
+    var inviteAccepted by remember(Unit) { mutableStateOf(false) }
     val incomingInvite = YallaPendingRoomInvite.invite
 
     LaunchedEffect(incomingInvite, inviteAccepted) {
@@ -106,6 +106,7 @@ private fun YallaApp() {
             }
             if (gameInfo != null) {
                 selectedGame = gameInfo
+                tutorialGame = gameInfo.name
                 roomMode = "JOIN"
                 showLanding = false
                 showRooms = false
