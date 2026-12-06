@@ -184,7 +184,7 @@ fun RoomInviteControls(
             if (allowJoin) {
                 OutlinedTextField(value=internetCodeInput,onValueChange={internetCodeInput=it.uppercase().filter(Char::isLetterOrDigit).take(6)},
                     modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("رمز غرفة الإنترنت")})
-                Button(onClick={ { onJoinInternet(internetCodeInput,relayUrl.trim()) } },enabled=internetCodeInput.length==6&&(relayUrl.startsWith("https://")||relayUrl.startsWith("http://")),modifier=Modifier.fillMaxWidth()) { Text("انضمام إلى غرفة الإنترنت") }
+                Button(onClick={ onJoinInternet(internetCodeInput,relayUrl.trim()) },enabled=internetCodeInput.length==6&&(relayUrl.startsWith("https://")||relayUrl.startsWith("http://")),modifier=Modifier.fillMaxWidth()) { Text("انضمام إلى غرفة الإنترنت") }
             }
         }
     }
