@@ -93,7 +93,7 @@ fun RoomInviteControls(
     var showQr by remember { mutableStateOf(false) }
     var showInternetQr by remember { mutableStateOf(false) }
     var internetCodeInput by remember { mutableStateOf("") }
-    var relayUrl by remember { mutableStateOf(context.getSharedPreferences("yalla_relay_config",0).getString("base_url","").orEmpty()) }
+    var relayUrl by remember { mutableStateOf(context.getSharedPreferences("yalla_relay_config",0).getString("base_url","https://yalla-room-relay.fouadkhed431.workers.dev").orEmpty()) }
     var pastedInvite by remember { mutableStateOf("") }
     var manualHost by remember { mutableStateOf("") }
     var manualPort by remember { mutableStateOf("") }
