@@ -81,4 +81,58 @@ class DominoesEngineTest {
         assertEquals(tile, next.chain.first())
     }
 
+
+    @Test fun fourPlayerTurnOrderCyclesAroundTheTable() {
+        val state = DominoState(
+            hands = listOf(
+                listOf(DominoTile(1, 6, 6)),
+                listOf(DominoTile(2, 6, 5)),
+                listOf(DominoTile(3, 5, 4)),
+                listOf(DominoTile(4, 4, 3))
+            ),
+            boneyard = emptyList(),
+            currentPlayer = 0
+        )
+        val first = DominoesEngine.play(state, 0, 1, EndSide.RIGHT)
+        assertEquals(1, first.currentPlayer)
+        val second = DominoesEngine.play(first, 1, 2, EndSide.RIGHT)
+        assertEquals(2, second.currentPlayer)
+        val third = DominoesEngine.play(second, 2, 3, EndSide.RIGHT)
+        assertEquals(3, third.currentPlayer)
+        val fourth = DominoesEngine.play(third, 3, 4, EndSide.RIGHT)
+        assertTrue(fourth.finished)
+        assertEquals(3, fourth.winner)
+    }
+
+    @Test fun matchingTileCanBePlacedOnBothEndsWhenBothMatch() {
+        val tile = DominoTile(7, 2, 5)
+        val state = DominoState(
+            hands = listOf(listOf(tile), emptyList()),
+            boneyard = emptyList(),
+            chain = listOf(DominoTile(1, 2, 5)),
+            currentPlayer = 0
+        )
+        assertEquals(setOf(EndSide.LEFT, EndSide.RIGHT), DominoesEngine.legalSides(state, tile))
+    }
+
+    @Test fun fourConsecutivePassesEndBlockedFourPlayerRound() {
+        val state = DominoState(
+            hands = listOf(
+                listOf(DominoTile(1, 1, 1)),
+                listOf(DominoTile(2, 2, 2)),
+                listOf(DominoTile(3, 3, 3)),
+                listOf(DominoTile(4, 4, 4))
+            ),
+            boneyard = emptyList(),
+            chain = listOf(DominoTile(0, 0, 0)),
+            currentPlayer = 0
+        )
+        val p1 = DominoesEngine.pass(state, 0)
+        val p2 = DominoesEngine.pass(p1, 1)
+        val p3 = DominoesEngine.pass(p2, 2)
+        val finished = DominoesEngine.pass(p3, 3)
+        assertTrue(finished.finished)
+        assertEquals(0, finished.winner)
+        assertEquals(18, finished.roundPoints)
+    }
 }
