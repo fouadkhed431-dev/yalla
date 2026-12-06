@@ -45,6 +45,7 @@ class LocalRoomNetwork(
     private val executor: ExecutorService = Executors.newCachedThreadPool()
     private val closed = AtomicBoolean(false)
     private val clientGeneration = AtomicInteger(0)
+    private val reconnectAttempts = AtomicInteger(0)
     private val clients = ConcurrentHashMap<String, Socket>()
     private val writers = ConcurrentHashMap<String, BufferedWriter>()
     private val discovered = ConcurrentHashMap<String, NsdServiceInfo>()
@@ -188,6 +189,11 @@ class LocalRoomNetwork(
         lastHost = host.trim()
         lastPort = port
         intentionalClientDisconnect = false
+        reconnectAttempts.set(0)
+        connectRoom(host.trim(), port)
+    }
+
+    private fun connectRoom(host: String, port: Int) {
         val attemptGeneration = clientGeneration.incrementAndGet()
         val previousSocket = clientSocket
         clientSocket = null
@@ -207,14 +213,35 @@ class LocalRoomNetwork(
                 }
                 clientSocket = socket
                 clientWriter = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
+                reconnectAttempts.set(0)
                 listener.onConnected(false)
                 writePacket(clientWriter!!, localPlayerId, "join", JSONObject().put("playerId", localPlayerId).toString())
                 readLoop(socket, localPlayerId, false, attemptGeneration)
             } catch (e: Exception) {
                 if (!closed.get() && !intentionalClientDisconnect &&
                     clientGeneration.get() == attemptGeneration
-                ) listener.onError("تعذر الانضمام للغرفة: ${e.message ?: "connection failed"}")
+                ) {
+                    listener.onError("تعذر الاتصال بالغرفة: ${e.message ?: "connection failed"}")
+                    scheduleReconnect(host, port)
+                }
             }
+        }
+    }
+
+    private fun scheduleReconnect(host: String, port: Int) {
+        if (closed.get() || intentionalClientDisconnect || isHosting) return
+        val attempt = reconnectAttempts.incrementAndGet()
+        if (attempt > MAX_RECONNECT_ATTEMPTS) {
+            listener.onDisconnected("تعذر استعادة الاتصال تلقائيًا. يمكنك إعادة الانضمام من رابط الغرفة.")
+            return
+        }
+        val delay = (RECONNECT_BASE_DELAY_MS * (1L shl (attempt - 1).coerceAtMost(3))).coerceAtMost(8_000L)
+        listener.onError("انقطع الاتصال؛ إعادة المحاولة تلقائيًا ($attempt/$MAX_RECONNECT_ATTEMPTS)")
+        executor.execute {
+            try { Thread.sleep(delay) } catch (_: InterruptedException) { return@execute }
+            if (!closed.get() && !intentionalClientDisconnect &&
+                clientSocket == null && lastHost == host && lastPort == port
+            ) connectRoom(host, port)
         }
     }
 
@@ -322,7 +349,10 @@ class LocalRoomNetwork(
                 clientSocket = null
                 clientWriter = null
                 if (!closed.get() && !intentionalClientDisconnect) {
-                    listener.onDisconnected("انقطع الاتصال بالغرفة")
+                    listener.onDisconnected("انقطع الاتصال بالغرفة؛ جارٍ استعادة الاتصال")
+                    val host = lastHost
+                    val port = lastPort
+                    if (!host.isNullOrBlank() && port in 1..65535) scheduleReconnect(host, port)
                 }
             }
         }
@@ -379,5 +409,7 @@ class LocalRoomNetwork(
     companion object {
         private const val SERVICE_TYPE = "_yalla._tcp."
         private const val CONNECT_TIMEOUT_MS = 8_000
+        private const val MAX_RECONNECT_ATTEMPTS = 5
+        private const val RECONNECT_BASE_DELAY_MS = 1_000L
     }
 }
