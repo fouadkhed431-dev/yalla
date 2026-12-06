@@ -153,6 +153,57 @@ fun RoomInviteControls(
         scanMessage = "تم نسخ بيانات الدعوة."
     }
 
+    // Guest join mode is intentionally limited to the two agreed actions:
+    // scan a QR invitation or paste the invitation link. Server details,
+    // manual IP/port, game catalogs and host controls stay hidden.
+    if (!isHost && !allowCreate && allowJoin) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = {
+                val activity = context as? Activity
+                if (activity == null) scanMessage = "تعذر فتح الكاميرا من هذه الشاشة."
+                else {
+                    val intent = IntentIntegrator(activity)
+                        .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+                        .setPrompt("امسح رمز غرفة Yalla")
+                        .setBeepEnabled(false)
+                        .setBarcodeImageEnabled(false)
+                        .createScanIntent()
+                    scanner.launch(intent)
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("مسح QR للانضمام إلى الغرفة") }
+            OutlinedTextField(
+                value = pastedInvite,
+                onValueChange = { pastedInvite = it.take(256) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("الصق رابط الدعوة هنا") },
+                placeholder = { Text("yalla://join?...") }
+            )
+            Button(
+                onClick = {
+                    val decoded = YallaRoomInvite.decode(pastedInvite)
+                    when {
+                        decoded == null -> scanMessage = "رابط الدعوة غير صالح. اطلب من المضيف إرساله مرة أخرى."
+                        canonicalGameKey(decoded.game) != canonicalGameKey(gameKey) ->
+                            scanMessage = "هذه الدعوة تخص لعبة ${decoded.game}."
+                        decoded.mode == "internet" -> {
+                            scanMessage = "جاري الاتصال بالغرفة..."
+                            onJoinInternet(decoded.code, relayUrl.trim())
+                        }
+                        else -> {
+                            scanMessage = "جاري الاتصال بالغرفة..."
+                            onJoin(decoded.host, decoded.port)
+                        }
+                    }
+                },
+                enabled = pastedInvite.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("انضمام") }
+            if (scanMessage.isNotBlank()) Text(scanMessage, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+        }
+        return
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text("غرف الإنترنت — العب مع أصدقائك من أي مكان", color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
         OutlinedTextField(value = relayUrl, onValueChange = {
