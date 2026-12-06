@@ -221,6 +221,13 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                             val returningSeat = clientPlayerIds.entries.firstOrNull {
                                 returningPlayerId.isNotBlank() && it.value == returningPlayerId
                             }?.key
+                            val alreadyAssignedSeat = hostClientIds.entries.firstOrNull { it.value == senderId }?.key
+                            if (alreadyAssignedSeat != null) {
+                                network?.sendToClient(senderId, "domino_seat", alreadyAssignedSeat.toString())
+                                if (hostState != null) publishHostState()
+                                else network?.sendToClient(senderId, "domino_wait", "في انتظار اكتمال اللاعبين: ${hostClientIds.size + 1}/$playerCount")
+                                return@post
+                            }
                             val freeSeat = returningSeat ?: if (hostState == null) {
                                 (1 until playerCount).firstOrNull { it !in hostClientIds.keys && it !in clientPlayerIds.keys }
                             } else null
