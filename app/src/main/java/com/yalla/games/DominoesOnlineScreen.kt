@@ -410,24 +410,27 @@ rooms.forEach { room ->
                             color = Color.LightGray, fontSize = 10.sp)
                     }
                     Text("الدور: اللاعب ${displayState.currentPlayer + 1}", color = if (isMyTurn) OnlineGold else Color.LightGray)
-                    Column(Modifier.weight(1f).fillMaxWidth().background(OnlineFelt, RoundedCornerShape(16.dp)).padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("الطاولة", color = OnlineIvory)
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            displayState.chain.forEach { tile ->
-                                OnlineDominoTile(
-                                    tile = tile,
-                                    vertical = tile.first == tile.second,
-                                    compact = true
-                                )
-                            }
-                            if (displayState.chain.isEmpty()) Text("ابدأ السلسلة بوضع أي قطعة", color = Color.LightGray)
+                    if (displayState.playerCount == 4) {
+                        val topSeat = (ownSeat + 2) % 4
+                        val leftSeat = (ownSeat + 3) % 4
+                        val rightSeat = (ownSeat + 1) % 4
+                        OnlineDominoOpponentRack(topSeat, displayState.hands[topSeat].size,
+                            displayState.currentPlayer == topSeat, vertical = false)
+                        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            OnlineDominoOpponentRack(leftSeat, displayState.hands[leftSeat].size,
+                                displayState.currentPlayer == leftSeat, vertical = true)
+                            OnlineDominoBoard(displayState, Modifier.weight(1f).fillMaxHeight())
+                            OnlineDominoOpponentRack(rightSeat, displayState.hands[rightSeat].size,
+                                displayState.currentPlayer == rightSeat, vertical = true)
                         }
-                        Text("المخزن: ${displayState.boneyard.size} · ${displayState.message}", color = Color.White, fontSize = 11.sp)
-                        Text("نقاط الجولة: ${displayState.roundPoints}", color = OnlineGold)
+                    } else {
+                        val opponent = if (ownSeat == 0) 1 else 0
+                        OnlineDominoOpponentRack(opponent, displayState.hands[opponent].size,
+                            displayState.currentPlayer == opponent, vertical = false)
+                        OnlineDominoBoard(displayState, Modifier.weight(1f).fillMaxWidth())
                     }
-                    displayState.hands.indices.filter { it != ownSeat }.forEach { opponent ->
+
                         val count = displayState.hands[opponent].size
                         Row(
                             Modifier.fillMaxWidth(),
@@ -502,9 +505,60 @@ rooms.forEach { room ->
 
 
 @Composable
-private fun OnlineDominoBack() {
+private fun OnlineDominoOpponentRack(player: Int, count: Int, active: Boolean, vertical: Boolean) {
+    val rack: @Composable () -> Unit = {
+        if (vertical) {
+            Column(
+                Modifier.width(27.dp).background(OnlineFelt, RoundedCornerShape(9.dp)).padding(3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text("ل${player + 1}", color = if (active) OnlineGold else OnlineIvory, fontSize = 8.sp)
+                repeat(count.coerceAtMost(7)) { OnlineDominoBack(vertical = true) }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxWidth().background(OnlineFelt, RoundedCornerShape(9.dp)).padding(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text("اللاعب ${player + 1} ${if (active) "• دوره" else ""}", color = if (active) OnlineGold else OnlineIvory, fontSize = 9.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    repeat(count.coerceAtMost(14)) { OnlineDominoBack() }
+                }
+            }
+        }
+    }
+    rack()
+}
+
+@Composable
+private fun OnlineDominoBoard(state: DominoState, modifier: Modifier = Modifier) {
+    Column(
+        modifier.background(OnlineFelt, RoundedCornerShape(16.dp)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("الطاولة", color = OnlineIvory)
+        Row(
+            Modifier.fillMaxWidth().weight(1f, fill = false).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            state.chain.forEach { tile ->
+                OnlineDominoTile(tile = tile, vertical = tile.first == tile.second, compact = true)
+            }
+            if (state.chain.isEmpty()) Text("ابدأ السلسلة بوضع أي قطعة", color = Color.LightGray)
+        }
+        Text("المخزن: ${state.boneyard.size} · ${state.message}", color = Color.White, fontSize = 10.sp)
+        Text("نقاط الجولة: ${state.roundPoints}", color = OnlineGold, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun OnlineDominoBack(vertical: Boolean = false) {
     Box(
-        Modifier.width(22.dp).height(35.dp)
+        Modifier.width(if (vertical) 18.dp else 22.dp).height(if (vertical) 28.dp else 35.dp)
             .shadow(2.dp, RoundedCornerShape(4.dp))
             .background(Color(0xFF182B39), RoundedCornerShape(4.dp))
             .border(1.dp, OnlineGold.copy(alpha = 0.75f), RoundedCornerShape(4.dp)),
