@@ -100,8 +100,27 @@ fun FortyOneOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var isHost by remember { mutableStateOf(false) }
     var seat by remember { mutableIntStateOf(-1) }
     var clientSeats by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
-    var hostState by remember { mutableStateOf<FortyOneState?>(null) }
+    val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
+    val restoredMatch = remember(savedMatches) {
+        runCatching {
+            savedMatches.getString("fortyone_snapshot", null)?.let { raw ->
+                val root = JSONObject(raw)
+                val pub = root.getJSONObject("public")
+                val handsJson = root.getJSONArray("hands")
+                val hands = List(handsJson.length()) { i ->
+                    val arr = handsJson.getJSONArray(i)
+                    List(arr.length()) { n -> fortyLanCardFromJson(arr.getJSONObject(n)) }
+                }
+                val base = fortyLanClientState(pub, hands.firstOrNull().orEmpty(), 0)
+                base.copy(hands = hands)
+            }
+        }.getOrNull()
+    }
+    var clientPlayerIds by remember { mutableStateOf<Map<Int, String>>(runCatching {
+        val ids = JSONObject(savedMatches.getString("fortyone_player_ids", "{}") ?: "{}")
+        (0 until 4).mapNotNull { seat -> ids.optString(seat.toString()).takeIf { it.isNotBlank() }?.let { seat to it } }.toMap()
+    }.getOrDefault(emptyMap())) }
+    var hostState by remember { mutableStateOf<FortyOneState?>(restoredMatch) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<FortyOneCard>?>(null) }
     var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -118,6 +137,12 @@ fun FortyOneOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     }
     fun publish() {
         val state = hostState ?: return
+        runCatching {
+            val hands = JSONArray().apply { state.hands.forEach { hand -> put(JSONArray().apply { hand.forEach { put(fortyLanCardJson(it)) } }) } }
+            val ids = JSONObject().apply { clientPlayerIds.forEach { (seat, playerId) -> put(seat.toString(), playerId) } }
+            savedMatches.edit().putString("fortyone_snapshot", JSONObject().put("public", JSONObject(fortyLanPublicJson(state))).put("hands", hands).toString())
+                .putString("fortyone_player_ids", ids.toString()).apply()
+        }
         network?.broadcast("fortyone_public", fortyLanPublicJson(state))
         clientSeats.forEach { (playerSeat, clientId) ->
             network?.sendToClient(clientId, "fortyone_hand", fortyLanHandJson(state.hands[playerSeat]))
