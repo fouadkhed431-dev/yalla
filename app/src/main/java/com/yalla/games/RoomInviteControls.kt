@@ -101,8 +101,9 @@ fun RoomInviteControls(
     var scanMessage by remember { mutableStateOf("") }
     var showManual by remember { mutableStateOf(false) }
     var networkHelp by remember { mutableStateOf(false) }
+    fun canonicalGameKey(value: String) = value.trim().removeSuffix(" Online").trim().lowercase()
     LaunchedEffect(gameKey, pendingInvite, relayUrl) {
-        if (pendingInvite != null && pendingInvite.game.equals(gameKey, ignoreCase = true)) {
+        if (pendingInvite != null && canonicalGameKey(pendingInvite.game) == canonicalGameKey(gameKey)) {
             // Allow the game screen to initialize its network manager before starting the invite.
             delay(450)
             if (pendingInvite.mode == "internet") {
@@ -125,7 +126,7 @@ fun RoomInviteControls(
         val decoded = parsed?.contents?.let(YallaRoomInvite::decode)
         when {
             decoded == null -> scanMessage = "لم يتم العثور على رمز غرفة صالح."
-            decoded.game != gameKey -> scanMessage = "هذا الرمز خاص بلعبة ${decoded.game}، افتح اللعبة المطابقة أولاً."
+            canonicalGameKey(decoded.game) != canonicalGameKey(gameKey) -> scanMessage = "هذا الرمز خاص بلعبة ${decoded.game}، افتح اللعبة المطابقة أولاً."
             decoded.mode == "internet" -> {
                 internetCodeInput = decoded.code
                 if (relayUrl.startsWith("https://") || relayUrl.startsWith("http://")) {
@@ -257,7 +258,7 @@ fun RoomInviteControls(
                 val decoded = YallaRoomInvite.decode(pastedInvite)
                 when {
                     decoded == null -> scanMessage = "صيغة الدعوة غير صحيحة. اطلب من المضيف نسخ بيانات الغرفة مرة أخرى."
-                    decoded.game != gameKey -> scanMessage = "الدعوة تخص لعبة ${decoded.game}. افتح اللعبة المطابقة أولاً."
+                    canonicalGameKey(decoded.game) != canonicalGameKey(gameKey) -> scanMessage = "الدعوة تخص لعبة ${decoded.game}. افتح اللعبة المطابقة أولاً."
                     decoded.mode == "internet" -> {
                         internetCodeInput = decoded.code
                         if (relayUrl.startsWith("https://") || relayUrl.startsWith("http://")) {
