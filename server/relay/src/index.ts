@@ -25,6 +25,25 @@ export default {
 export class YallaRoom implements DurableObject {
  private state:DurableObjectState;
  constructor(state:DurableObjectState,_env:Env){this.state=state}
+ private async prunePlayers():Promise<{players:any,tokens:any}>{
+  const players:any=(await this.state.storage.get("players"))||{};
+  const tokens:any=(await this.state.storage.get("tokens"))||{};
+  const live=new Set<string>();
+  for(const peer of this.state.getWebSockets()){
+   try{const a=peer.deserializeAttachment() as {playerId?:string}|null;if(a?.playerId)live.add(a.playerId)}catch{}
+  }
+  const cutoff=Date.now()-2*60*60*1000;
+  let changed=false;
+  for(const [id,p] of Object.entries(players) as [string,any][]){
+   if(id!=="host"&&!live.has(id)&&Number(p.lastSeen||0)<cutoff){
+    delete players[id];
+    for(const [key,value] of Object.entries(tokens) as [string,any][])if(value.playerId===id)delete tokens[key];
+    changed=true;
+   }
+  }
+  if(changed){await this.state.storage.put("players",players);await this.state.storage.put("tokens",tokens)}
+  return {players,tokens};
+ }
  async fetch(request:Request):Promise<Response>{
   const url=new URL(request.url);
   if(url.pathname==="/init"&&request.method==="POST"){
@@ -39,18 +58,18 @@ export class YallaRoom implements DurableObject {
   if(url.pathname==="/join"&&request.method==="POST"){
    let b:any;try{b=await request.json()}catch{return new Response("invalid_json",{status:400})}
    const game=String(b.game||"");if(game!==room.game)return new Response("wrong_game",{status:409});
-   const players:any=(await this.state.storage.get("players"))||{};
+   const {players,tokens}=await this.prunePlayers();
    const playerId=String(b.playerId||"").slice(0,64);if(!/^[A-Za-z0-9_-]{8,64}$/.test(playerId))return new Response("invalid_player",{status:400});
    const existing=Object.values(players).find((p:any)=>p.id===playerId) as any;
    const active=Object.values(players).filter((p:any)=>p.connected).length;
    if(!existing&&Object.keys(players).length>=room.maxPlayers)return new Response("room_full",{status:409});
-   const playerToken=token();const tokens:any=(await this.state.storage.get("tokens"))||{};
+   const playerToken=token();
    tokens[playerToken]={playerId,role:"player"};await this.state.storage.put("tokens",tokens);
-   players[playerId]={id:playerId,role:"player",connected:false};await this.state.storage.put("players",players);
+   players[playerId]={id:playerId,role:"player",connected:false,lastSeen:Date.now()};await this.state.storage.put("players",players);
    return Response.json({roomCode:room.roomCode,game:room.game,token:playerToken,playerId,reconnected:!!existing,activePlayers:active,maxPlayers:room.maxPlayers});
   }
   if(url.pathname==="/status"){
-   const players:any=(await this.state.storage.get("players"))||{};
+   const {players}=await this.prunePlayers();
    return Response.json({roomCode:room.roomCode,game:room.game,maxPlayers:room.maxPlayers,players:Object.values(players).map((p:any)=>({id:p.id,role:p.role,connected:p.connected}))});
   }
   if(url.pathname==="/ws"){
@@ -64,7 +83,7 @@ export class YallaRoom implements DurableObject {
     if(peer===server)continue;
     try{const a=peer.deserializeAttachment() as {playerId?:string}|null;if(a?.playerId===auth.playerId)peer.close(4001,"replaced by reconnect")}catch{}
    }
-   const players:any=(await this.state.storage.get("players"))||{};players[auth.playerId]={id:auth.playerId,role:auth.role,connected:true};await this.state.storage.put("players",players);
+   const players:any=(await this.state.storage.get("players"))||{};players[auth.playerId]={id:auth.playerId,role:auth.role,connected:true,lastSeen:Date.now()};await this.state.storage.put("players",players);
    const peers=this.state.getWebSockets();for(const peer of peers){try{peer.send(JSON.stringify({type:"presence",payload:JSON.stringify({playerId:auth.playerId,connected:true})}))}catch{}}
    const snapshot=await this.state.storage.get("snapshot");if(snapshot)server.send(JSON.stringify({senderId:"host",type:"snapshot",payload:snapshot}));
    server.addEventListener("message",async event=>{
@@ -85,7 +104,7 @@ export class YallaRoom implements DurableObject {
    });
    const disconnect=async()=>{const stillConnected=this.state.getWebSockets().some(peer=>{try{const a=peer.deserializeAttachment() as {playerId?:string}|null;return a?.playerId===auth.playerId}catch{return false}});
     if(stillConnected)return;
-    const latest:any=(await this.state.storage.get("players"))||{};if(latest[auth.playerId]){latest[auth.playerId].connected=false;await this.state.storage.put("players",latest)}
+    const latest:any=(await this.state.storage.get("players"))||{};if(latest[auth.playerId]){latest[auth.playerId].connected=false;latest[auth.playerId].lastSeen=Date.now();await this.state.storage.put("players",latest)}
     const wire=JSON.stringify({type:"presence",payload:JSON.stringify({playerId:auth.playerId,connected:false})});
     for(const peer of this.state.getWebSockets()){if(peer!==server){try{peer.send(wire)}catch{}}}
    };
