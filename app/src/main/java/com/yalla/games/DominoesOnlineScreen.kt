@@ -142,6 +142,7 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     var hostState by remember { mutableStateOf<DominoState?>(restoredDominoState) }
     var publicState by remember { mutableStateOf<JSONObject?>(null) }
     var privateHand by remember { mutableStateOf<List<DominoTile>?>(null) }
+    var handshakeTimedOut by remember { mutableStateOf(false) }
     var selectedTileId by remember { mutableStateOf<Int?>(null) }
     var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val wifiPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES
@@ -321,6 +322,19 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
         }
     }
 
+    LaunchedEffect(connected, isHost, seat, publicState, privateHand) {
+        if (connected && !isHost && (seat < 1 || publicState == null || privateHand == null)) {
+            handshakeTimedOut = false
+            kotlinx.coroutines.delay(15_000)
+            if (connected && !isHost && (seat < 1 || publicState == null || privateHand == null)) {
+                handshakeTimedOut = true
+                status = "لم تصل بيانات المقعد والمباراة خلال 15 ثانية. تحقق من اتصال المضيف ثم أعد الانضمام."
+            }
+        } else {
+            handshakeTimedOut = false
+        }
+    }
+
     val displayState = if (isHost) hostState else {
         val pub = publicState
         val hand = privateHand
@@ -360,7 +374,7 @@ fun DominoesOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                     allowCreate = roomMode != "JOIN",
                     canReconnect = network?.canReconnect() == true,
                     onReconnect = { status = "جاري إعادة محاولة الاتصال..."; network?.reconnect() },
-                    maxPlayers = 4,
+                    maxPlayers = playerCount,
                     internetRoomCode = internetRoomCode,
                     onCreateInternet = { game, capacity, url ->
                         // A newly created room must not inherit a stale saved match from a previous room.
@@ -430,8 +444,15 @@ rooms.forEach { room ->
                 if (displayState == null) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            CircularProgressIndicator(color = OnlineGold)
-                            Text(if (isHost) "الغرفة جاهزة — ${hostClientIds.size + 1}/$playerCount" else "جارٍ استلام مقعدك وقطعك من المضيف", color = OnlineIvory)
+                            if (!handshakeTimedOut) CircularProgressIndicator(color = OnlineGold)
+                            Text(
+                                if (isHost) "الغرفة جاهزة — ${hostClientIds.size + 1}/$playerCount"
+                                else if (handshakeTimedOut) status else "جارٍ استلام مقعدك وقطعك من المضيف",
+                                color = OnlineIvory
+                            )
+                            if (handshakeTimedOut) {
+                                Button(onClick = onBack) { Text("العودة وإعادة المحاولة") }
+                            }
                         }
                     }
                 } else {
