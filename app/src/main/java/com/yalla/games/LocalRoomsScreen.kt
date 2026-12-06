@@ -42,47 +42,111 @@ private val onlineGames = listOf(
 
 @Composable
 fun LocalRoomsScreen(mode: String = "CREATE", onBack: () -> Unit, onGame: (String) -> Unit, onTutorial: (String) -> Unit = {}) {
+    val isCreate = mode == "CREATE"
+    if (!isCreate) {
+        JoinRoomOnlyScreen(onBack = onBack, onGame = onGame)
+        return
+    }
     var cardsExpanded by remember { mutableStateOf(true) }
     var boardExpanded by remember { mutableStateOf(true) }
-    val isCreate = mode == "CREATE"
     Surface(Modifier.fillMaxSize(), color = Color(0xFF090D18)) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Text("‹ رجوع", color = Color(0xFFE0BD75), modifier = Modifier.clickable(onClick = onBack))
                 Spacer(Modifier.height(12.dp))
-                Text(if (isCreate) "Create a room" else "Join a room", color = Color(0xFFE0BD75), fontSize = 27.sp, fontWeight = FontWeight.Black)
-                Text(
-                    if (isCreate) "اختر اللعبة التي تريد إنشاء غرفتها، ثم شارك الدعوة مع أصدقائك."
-                    else "اختر اللعبة المطابقة لدعوة صديقك، ثم امسح QR أو أدخل بيانات الغرفة.",
-                    color = Color(0xFF9AA4B5), fontSize = 13.sp
-                )
+                Text("Create a room", color = Color(0xFFE0BD75), fontSize = 27.sp, fontWeight = FontWeight.Black)
+                Text("اختر اللعبة التي تريد إنشاء غرفتها، ثم شارك الدعوة مع أصدقائك.",
+                    color = Color(0xFF9AA4B5), fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth().background(Color(0xFF151D2C), RoundedCornerShape(12.dp)).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("LOCAL MULTIPLAYER", color = Color(0xFFE0BD75), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("MULTIPLAYER", color = Color(0xFFE0BD75), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     Spacer(Modifier.weight(1f))
-                    Text("Wi-Fi / Hotspot", color = Color(0xFF9AA4B5), fontSize = 11.sp)
+                    Text("Internet / Wi-Fi", color = Color(0xFF9AA4B5), fontSize = 11.sp)
                 }
             }
             item { CategoryHeader("CARD GAMES", "ألعاب الورق", cardsExpanded) { cardsExpanded = !cardsExpanded } }
             if (cardsExpanded) items(onlineGames.filter { it.category == "Cards" }.size) { i ->
-                GameCard(onlineGames.filter { it.category == "Cards" }[i], onTutorial = { onTutorial(onlineGames.filter { it.category == "Cards" }[i].key) }) { onGame(onlineGames.filter { it.category == "Cards" }[i].key) }
+                val game = onlineGames.filter { it.category == "Cards" }[i]
+                GameCard(game, onTutorial = { onTutorial(game.key) }) { onGame(game.key) }
             }
             item { CategoryHeader("BOARD GAMES", "ألعاب الطاولة", boardExpanded) { boardExpanded = !boardExpanded } }
             if (boardExpanded) items(onlineGames.filter { it.category == "Board" }.size) { i ->
-                GameCard(onlineGames.filter { it.category == "Board" }[i], onTutorial = { onTutorial(onlineGames.filter { it.category == "Board" }[i].key) }) { onGame(onlineGames.filter { it.category == "Board" }[i].key) }
+                val game = onlineGames.filter { it.category == "Board" }[i]
+                GameCard(game, onTutorial = { onTutorial(game.key) }) { onGame(game.key) }
             }
-            item {
-                Column(Modifier.fillMaxWidth().background(Color(0xFF151D2C), RoundedCornerShape(14.dp)).padding(13.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("قبل الاتصال", color = Color(0xFFE0BD75), fontWeight = FontWeight.Bold)
-                    Text("الاتصال الحالي يعمل عبر الشبكة المحلية. يجب أن يكون اللاعبون على شبكة Wi-Fi واحدة أو على نقطة اتصال المضيف. رمز QR ينقل بيانات الاتصال ولا ينشئ اتصالًا عبر الإنترنت.", color = Color.White, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun JoinRoomOnlyScreen(onBack: () -> Unit, onGame: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var pastedLink by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    val scanner = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val parsed = com.google.zxing.integration.android.IntentIntegrator.parseActivityResult(
+            com.google.zxing.integration.android.IntentIntegrator.REQUEST_CODE, result.resultCode, result.data)
+        val invite = parsed?.contents?.let(YallaRoomInvite::decode)
+        if (invite == null) message = "لم يتم العثور على QR صالح لدعوة Yalla."
+        else {
+            YallaPendingRoomInvite.accept(invite)
+            message = "تمت قراءة الدعوة. جارٍ فتح الغرفة..."
+            onGame(invite.game.removeSuffix(" Online") + " Online")
+        }
+    }
+    fun submitInvite() {
+        val invite = YallaRoomInvite.decode(pastedLink)
+        if (invite == null) {
+            message = "الرابط غير صالح. الصق رابط دعوة Yalla كاملًا أو امسح QR."
+        } else {
+            YallaPendingRoomInvite.accept(invite)
+            message = "تم التحقق من الدعوة. جارٍ فتح الغرفة..."
+            onGame(invite.game.removeSuffix(" Online") + " Online")
+        }
+    }
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF090D18)) {
+        Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Text("‹ رجوع", color = Color(0xFFE0BD75), modifier = Modifier.clickable(onClick = onBack))
+            Spacer(Modifier.height(8.dp))
+            Text("Join a room", color = Color(0xFFE0BD75), fontSize = 29.sp, fontWeight = FontWeight.Black)
+            Text("امسح QR الدعوة أو الصق الرابط الذي أرسله لك المضيف.",
+                color = Color(0xFFB9C3D2), fontSize = 15.sp, lineHeight = 24.sp)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = {
+                val activity = context as? android.app.Activity
+                if (activity == null) message = "تعذر فتح الكاميرا."
+                else {
+                    val integrator = com.google.zxing.integration.android.IntentIntegrator(activity)
+                    integrator.setDesiredBarcodeFormats(com.google.zxing.integration.android.IntentIntegrator.QR_CODE)
+                    integrator.setPrompt("امسح QR دعوة Yalla")
+                    integrator.setBeepEnabled(false)
+                    scanner.launch(integrator.createScanIntent())
                 }
+            }, modifier = Modifier.fillMaxWidth().height(58.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC69A48), contentColor = Color(0xFF090D18))) {
+                Text("مسح QR Code", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Divider(Modifier.weight(1f), color = Color(0xFF344158))
+                Text("  أو  ", color = Color(0xFF9AA4B5))
+                Divider(Modifier.weight(1f), color = Color(0xFF344158))
+            }
+            OutlinedTextField(value = pastedLink, onValueChange = { pastedLink = it },
+                modifier = Modifier.fillMaxWidth(), minLines = 3,
+                label = { Text("رابط الدعوة") },
+                placeholder = { Text("الصق رابط Yalla هنا") })
+            Button(onClick = { submitInvite() }, enabled = pastedLink.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                Text("انضمام إلى الغرفة", fontWeight = FontWeight.Bold)
+            }
+            if (message.isNotBlank()) Text(message, color = Color(0xFFE0BD75), fontSize = 13.sp)
+            Spacer(Modifier.weight(1f))
+            Text("ستدخل مباشرة إلى اللعبة التي اختارها المضيف.",
+                color = Color(0xFF9AA4B5), fontSize = 12.sp)
         }
     }
 }
