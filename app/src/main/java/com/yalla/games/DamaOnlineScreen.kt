@@ -74,6 +74,7 @@ fun DamaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
     val savedMatches = remember(context) { context.getSharedPreferences("yalla_saved_matches", 0) }
     val handler = remember { Handler(Looper.getMainLooper()) }
     var network by remember { mutableStateOf<LocalRoomNetwork?>(null) }
+    var internetRoomCode by remember { mutableStateOf<String?>(null) }
     var roomName by remember { mutableStateOf("Yalla Dama") }
     var rooms by remember { mutableStateOf<List<Triple<String, String, Int>>>(emptyList()) }
     var status by remember {
@@ -132,6 +133,9 @@ fun DamaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
 
     DisposableEffect(context) {
         val manager = LocalRoomNetwork(context, object : LocalRoomNetwork.Listener {
+            override fun onInternetRoomReady(roomCode: String, joinUrl: String, isHost: Boolean) {
+                handler.post { internetRoomCode = roomCode; status = if (isHost) "غرفة الإنترنت جاهزة: $roomCode" else "انضممت إلى غرفة الإنترنت: $roomCode" }
+            }
             override fun onRoomFound(name: String, host: String, port: Int) {
                 handler.post { rooms = rooms.filterNot { it.first == name } + Triple(name, host, port) }
             }
@@ -220,7 +224,11 @@ fun DamaOnlineScreen(onBack: () -> Unit, roomMode: String = "BOTH") {
                     },
                     allowJoin = roomMode != "CREATE",
                     canReconnect = network?.canReconnect() == true,
-                    onReconnect = { status = "جاري إعادة محاولة الاتصال..."; network?.reconnect() }
+                    onReconnect = { status = "جاري إعادة محاولة الاتصال..."; network?.reconnect() },
+                    maxPlayers = 2,
+                    internetRoomCode = internetRoomCode,
+                    onCreateInternet = { game, capacity, url -> status = "جاري إنشاء غرفة عبر الإنترنت..."; network?.createInternetRoom(game, capacity, url) },
+                    onJoinInternet = { code, url -> status = "جاري الانضمام إلى غرفة الإنترنت..."; network?.joinInternetRoom(code, "undefined", url) }
                     )
             }
             if (!connected) {
