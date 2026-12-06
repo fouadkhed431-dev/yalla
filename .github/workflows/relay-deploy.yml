@@ -2,6 +2,11 @@ name: Deploy Yalla internet room relay
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'server/relay/**'
+      - '.github/workflows/relay-deploy.yml'
 
 jobs:
   deploy:
